@@ -1,0 +1,11 @@
+.DS_Store
+._*
+*.sb-*
+*.tmp
+*.bak
+.env
+.env.*
+*.pem
+*.key
+video/showreel.mp4
+video/showreel-v2.mp4
