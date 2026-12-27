@@ -53,7 +53,7 @@ body:has(.bio) main{flex:1;display:grid;align-items:center;padding:5svh 0 11svh}
 .bio img{width:min(420px,calc(100% - 16px));height:auto}
 .profiles{position:relative;display:grid;justify-items:start;gap:.7em;border:1px solid;width:52%;margin-top:3em;padding:1.8em}
 .profile-frame{display:none}
-.profiles strong{font-weight:400;text-transform:uppercase;margin-bottom:.6em}
+.profiles strong{font-weight:inherit;text-transform:uppercase;margin-bottom:.6em}
 @media(max-width:920px){
  .bio{width:94%;margin:auto;grid-template-columns:repeat(2,minmax(0,1fr))}
  .profiles{width:min(100%,290px)}
@@ -68,7 +68,7 @@ body:has(.bio) main{flex:1;display:grid;align-items:center;padding:5svh 0 11svh}
 .detail .strip{gap:4px}
 }
 footer{height:max(10svh,64px)}
-footer #lang{min-height:44px;min-width:44px;justify-self:center}
+footer #lang{letter-spacing:inherit;min-height:44px;min-width:44px;justify-self:center}
 @media(max-width:700px){
  footer a{max-width:37vw}
  .line small{font-size:12px}
@@ -78,11 +78,8 @@ body{font-family:Helvetica,Arial,sans-serif}
 body:has(.cinema) :is(header,footer){
  position:absolute;width:100%;height:10svh;display:flex;
 }
-header,footer,main #lang{
- font-size:clamp(15px,1.25vw,26px);letter-spacing:-.04em;
-}
 body:has(.cinema) footer a{max-width:none}
-body:has(.cinema) :is(header a,footer a,footer button){
+header,footer,.bio,.detail .line>a{
  font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;
  font-weight:300;font-size:clamp(13px,1.05vw,22px);letter-spacing:.08em;
 }
@@ -160,6 +157,7 @@ body:has(.bio) main #lang{position:fixed;z-index:3}
  main #lang{left:50%;top:5svh;transform:translate(-50%,-50%);text-align:center;z-index:3}
 }
 
+.profiles a{max-width:100%;overflow-wrap:anywhere}
 .profiles a:hover{text-decoration:underline}
 header{height:max(56px,10svh);position:sticky;top:0;background:var(--bg)}
 body:has(.cinema) header{background:none}
@@ -220,7 +218,7 @@ body:has(.mute-project) header{position:absolute;width:100%;background:none;tran
 body:has(.mute-project .playing) header{opacity:0;visibility:hidden;pointer-events:none}
 .mute-project{position:relative;margin:0;height:100dvh;background:#000}
 .mute-project video{display:block;width:100%;height:100%;object-fit:contain}
-.bio,.mute-overlay{font-size:clamp(14px,1.1vw,18px)}
+.mute-overlay{font-size:clamp(14px,1.1vw,18px)}
 .mute-overlay{
  position:absolute;inset:0;pointer-events:none;display:grid;grid-template-columns:fit-content(100%);justify-content:end;align-content:space-between;
  padding:max(56px,10svh) var(--pad) max(94px,12svh);background:linear-gradient(#0006,transparent 40%,#0007);
@@ -237,7 +235,7 @@ body:has(.mute-project .playing) header{opacity:0;visibility:hidden;pointer-even
 .mute-project dt{color:#ddd}
 .mute-project dd{margin:0;overflow-wrap:anywhere}
 @media(max-width:950px),(max-height:600px){
- .bio,.mute-overlay{font-size:clamp(12px,2svh,14px)}
+ .mute-overlay{font-size:clamp(12px,2svh,14px)}
  .mute-overlay{line-height:1.25;padding-bottom:clamp(48px,50dvh - 255px,78px)}
  .mute-project dl{gap:3px 12px}
 }
