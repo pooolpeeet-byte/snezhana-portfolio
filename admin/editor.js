@@ -1,0 +1,259 @@
+import {AwsClient} from './aws4fetch.js'
+
+const $=selector=>document.querySelector(selector)
+const status=message=>$('#status').textContent=message
+const pending=new Map()
+const dialog=$('dialog')
+let data, version, dirty=false, busy=false, processing=0
+function element(tag,text){
+ const node=document.createElement(tag)
+ if(text!==undefined)node.textContent=text
+ return node
+}
+function refresh(){
+ $('#publish').disabled=!dirty || busy || processing>0 || version===undefined
+}
+function changed(){
+ dirty=true
+ status(version===undefined?'Пробный режим · публикация недоступна':'Есть неопубликованные изменения')
+ refresh()
+}
+window.onbeforeunload=event=>{
+ if(dirty || busy){event.preventDefault();event.returnValue=true}
+}
+function selectTab(id){
+ for(const section of document.querySelectorAll('main section'))section.hidden=section.id!==id
+ for(const button of document.querySelectorAll('nav button'))button.setAttribute('aria-pressed',button.dataset.tab===id)
+}
+for(const button of document.querySelectorAll('nav button'))button.onclick=()=>selectTab(button.dataset.tab)
+selectTab('works')
+function field(parent,title,node){
+ const label=element('label',title)
+ label.append(node)
+ parent.append(label)
+ return node
+}
+function edit(parent,object,key,title,area=false){
+ const input=field(parent,title,element(area?'textarea':'input'))
+ const paragraphs=Array.isArray(object[key])
+ input.value=paragraphs?object[key].join('\n\n'):object[key]||''
+ input.oninput=()=>{
+  object[key]=paragraphs?input.value.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean):input.value
+  changed()
+ }
+ return input
+}
+function remember(blob){
+ const id='upload-'+crypto.randomUUID()
+ pending.set(id,{blob,url:URL.createObjectURL(blob)})
+ return id
+}
+function discard(id){
+ if(pending.has(id)){
+  URL.revokeObjectURL(pending.get(id).url)
+  pending.delete(id)
+ }
+}
+async function convert(file){
+ const img=await createImageBitmap(file)
+ const canvas=element('canvas')
+ const scale=Math.min(1,1800/Math.max(img.width,img.height))
+ canvas.width=Math.max(1,Math.round(img.width*scale))
+ canvas.height=Math.max(1,Math.round(img.height*scale))
+ canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
+ img.close()
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.9))
+ if(blob?.type!=='image/webp')throw Error('Для подготовки WebP открой редактор в Chrome.')
+ return remember(blob)
+}
+function files(input,handler){
+ input.type='file'
+ input.accept='image/*'
+ input.onchange=async()=>{
+  processing++
+  input.disabled=true
+  refresh()
+  try{for(const file of Array.from(input.files))await handler(file)}
+  catch(e){status(e.message)}
+  finally{input.value='';input.disabled=false;processing--;refresh()}
+ }
+}
+function photo(parent,title,item,key,thumb){
+ const img=element('img')
+ img.alt=title
+ img.loading='lazy'
+ const set=id=>{
+  const url=pending.get(id)?.url || (id.startsWith('upload-')?photoURL(id):'../'+photoURL(id))
+  img.src=url
+  if(thumb)thumb.src=url
+ }
+ if(item[key])set(item[key])
+ parent.append(img)
+ const input=field(parent,title,element('input'))
+ files(input,async file=>{
+  const id=await convert(file)
+  discard(item[key])
+  item[key]=id
+  set(id)
+  changed()
+ })
+}
+function video(parent,item){
+ const player=element('video')
+ player.controls=true
+ player.preload='none'
+ player.playsInline=true
+ if(item.video)player.src=pending.get(item.video)?.url||videoURL(item.video)
+ parent.append(player)
+ const input=field(parent,'Готовое видео · MP4, H.264, звук AAC',element('input'))
+ files(input,async file=>{
+  if(!/\.mp4$/i.test(file.name)||!file.size||file.size>5*1024**3)throw Error('Выбери MP4 размером до 5 ГиБ.')
+  const test=element('video')
+  const url=URL.createObjectURL(file)
+  try{
+   await new Promise((ok,fail)=>{
+    test.onloadedmetadata=()=>test.videoWidth?ok():fail(Error('Нет видеодорожки.'))
+    test.onerror=()=>fail(Error('Видео не открывается. Проверь экспорт MP4.'))
+    test.src=url
+   })
+  }finally{URL.revokeObjectURL(url)}
+  discard(item.video)
+  item.video=remember(file)
+  player.src=pending.get(item.video).url
+  changed()
+ })
+ input.accept='video/mp4,.mp4'
+}
+function project(item){
+ const box=element('details'), summary=element('summary'), thumb=element('img'), title=element('span',item.title||'Новый проект')
+ summary.append(thumb,title)
+ box.append(summary)
+ edit(box,item,'title','Название карточки').addEventListener('input',()=>title.textContent=item.title)
+ edit(box,item,'director','Режиссёр')
+ const genre=field(box,'Категория',element('select'))
+ for(const name of ['Реклама','Короткий метр','Мода','Клип'])genre.append(element('option',name))
+ genre.selectedIndex=item.genre
+ genre.onchange=()=>{item.genre=genre.selectedIndex;changed()}
+ photo(box,'Обложка',item,'cover',thumb)
+ const focus=field(box,'Положение кадра по вертикали',element('input'))
+ focus.type='range'
+ focus.value=item.focus
+ focus.oninput=()=>{item.focus=Number(focus.value);changed()}
+ video(box,item)
+ edit(box,item,'playerTitle','Заголовок в плеере · по умолчанию название карточки')
+ edit(box,item,'playerTitleRu','Русский вариант заголовка')
+ edit(box,item,'description','Подпись под заголовком')
+ edit(box,item,'credits','Титры · по одной строке «Роль — Имя». Оставь пустым для автоматических титров.',true)
+ edit(box,item,'creditsRu','Русский вариант титров',true)
+ if(!item.video){
+  const cancel=element('button','Отменить добавление')
+  cancel.onclick=()=>{
+   data.projects.splice(data.projects.indexOf(item),1)
+   discard(item.cover);discard(item.video);box.remove();changed()
+  }
+  box.append(cancel)
+ }
+ $('#list').append(box)
+ return box
+}
+function gallery(){
+ $('#grid').replaceChildren()
+ data.photos.forEach((id,index)=>{
+  const box=element('div')
+  photo(box,'Заменить',data.photos,index)
+  const remove=element('button','Убрать из галереи')
+  remove.onclick=()=>{
+   if(data.photos.length===1)return status('Оставь хотя бы одно фото.')
+   discard(data.photos[index])
+   data.photos.splice(index,1)
+   gallery();changed()
+  }
+  box.append(remove)
+  $('#grid').append(box)
+ })
+}
+function draw(){
+ $('#list').replaceChildren()
+ data.projects.forEach(project)
+ $('#add').onclick=()=>{
+  const item={title:'',director:'',genre:0,focus:50,video:'',cover:''}
+  data.projects.push(item)
+  const box=project(item)
+  box.open=true
+  box.scrollIntoView()
+  changed()
+ }
+ gallery()
+ files($('#more'),async file=>{
+  data.photos.unshift(await convert(file))
+  gallery();changed()
+ })
+ const bio=$('#bio')
+ bio.replaceChildren()
+ for(const [key,label] of Object.entries({name:'Имя · EN',nameRu:'Имя · RU',subtitle:'Профессия · EN',subtitleRu:'Профессия · RU',en:'Биография · EN',ru:'Биография · RU',email:'Почта'}))edit(bio,data.about,key,label,key==='en'||key==='ru')
+ photo(bio,'Портрет',data.about,'portrait')
+ $('main').hidden=false
+}
+async function current(){
+ const response=await fetch(catalogURL,{cache:'no-store'})
+ if(response.status===404)return {data:structuredClone(portfolioContent),version:null}
+ if(!response.ok)throw Error('Нет доступа к каталогу')
+ const text=await response.text()
+ const data=JSON.parse(text)
+ if(!validCatalog(data))throw Error('Проверь данные сайта')
+ return {data,version:text}
+}
+async function publish(client){
+ const latest=await current()
+ if(latest.version!==version)throw Error('Сайт уже изменился. Обнови вкладку и сверь изменения.')
+ let i=0
+ for(const [id,{blob}] of pending){
+  status('Загрузка файлов · '+(++i)+' из '+pending.size)
+  const movie=blob instanceof File
+  const url=movie?videoURL(id):photoURL(id)
+  const result=await client.fetch(url,{method:'PUT',body:blob,headers:{'Content-Type':movie?'video/mp4':'image/webp'}})
+  if(!result.ok)throw Error('Ошибка загрузки файла ('+result.status+'). Проверь ключ и права.')
+  const check=await fetch(url,{method:'HEAD',cache:'no-store'})
+  if(!check.ok||Number(check.headers.get('Content-Length'))!==blob.size)throw Error('Проверка загруженного файла не прошла.')
+ }
+ status('Обновляю сайт…')
+ if((await current()).version!==version)throw Error('Сайт изменился в другой вкладке. Обнови страницу.')
+ const body=JSON.stringify(data)
+ const response=await client.fetch(catalogURL,{method:'PUT',body,headers:{'Content-Type':'application/json','Cache-Control':'no-cache'}})
+ if(!response.ok)throw Error('Ошибка публикации ('+response.status+'). Проверь права ключа.')
+ if((await current()).version!==body)throw Error('Не удалось подтвердить публикацию. Проверь сайт.')
+ version=body
+ dirty=false
+ for(const id of pending.keys())discard(id)
+ draw()
+ $('#source').textContent='Версия сайта обновлена'
+ status('Опубликовано')
+}
+$('#publish').onclick=()=>{
+ if(!validCatalog(data))return status('Проверь названия, режиссёров, обложки, видео, почту и обе версии текстов.')
+ dialog.showModal()
+}
+$('#cancel').onclick=()=>dialog.close()
+dialog.onclose=()=>{$('#secret').value='';$('#key').value=''}
+$('#confirm').onclick=async()=>{
+ const accessKeyId=$('#key').value.trim(), secretAccessKey=$('#secret').value.trim()
+ if(!accessKeyId||!secretAccessKey)return alert('Введи обе части ключа.')
+ const client=new AwsClient({accessKeyId,secretAccessKey,region:'ru-central1',service:'s3',retries:1})
+ dialog.close()
+ busy=true
+ $('main').inert=true
+ refresh()
+ try{await publish(client)}
+ catch(e){status(e.message==='Failed to fetch'?'Ошибка сети или CORS. Проверь сайт перед повтором.':e.message)}
+ finally{busy=false;$('main').inert=false;refresh()}
+}
+try{
+ const latest=await current()
+ data=latest.data
+ version=latest.version
+ $('#source').textContent=version?'Текущая версия сайта':'Первая публикация · материалы сайта'
+}catch{
+ data=structuredClone(portfolioContent)
+ $('#source').textContent='Пробный режим. Нет связи с хранилищем. Изменения видны только в этой вкладке и исчезнут после её закрытия.'
+}
+draw()
