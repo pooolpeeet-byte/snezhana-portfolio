@@ -162,11 +162,16 @@ header a{display:grid;align-items:center;min-height:44px;justify-self:center}
 footer a[target]{display:flex;align-items:center;justify-content:end;min-width:44px;min-height:44px}
 footer a[target] svg{color:#f8f6ef;transition:color .25s}
 footer a[target]:is(:hover,:focus-visible) svg{color:var(--y)}
-footer:has(a:only-child){
+body:has(.mosaic,.grid) footer{
+ left:0;
  position:fixed;right:0;bottom:env(safe-area-inset-bottom);display:flex;
  pointer-events:none;filter:drop-shadow(0 1px 3px #000);
 }
-footer a:only-child{pointer-events:auto}
+body:has(.mosaic,.grid) footer a{pointer-events:auto;max-width:none}
+footer a[data-page="about"]{display:flex;align-items:center;min-height:44px}
+@media(max-width:420px){
+ footer a[data-page="about"]{font-size:clamp(11px,3vw,12px);letter-spacing:0;max-width:none}
+}
 footer:empty{display:none}
 .home-link{color:#fff;width:44px;place-items:center}
 body:has(.mosaic,.grid) header{

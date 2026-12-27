@@ -45,7 +45,7 @@ const director=i=>tr('dir: ','режиссёр: ')+projects[i][2]
 function work(){
  return projects.map(([title],i)=>{
   const [frame,focus]=covers[i]
-  return `<a class="poster" style="--focus:${focus}%" href="project-${i}.html" data-page="project/${i}">
+  return `<a class="poster" style="--focus:${focus}%" href="${projectPath(i)}" data-page="project/${i}">
    ${image(stillId(i,frame),'')}
    <span class="credits">
     <strong>${title}</strong><small>${genre(i)}</small><small>${director(i)}</small>
@@ -142,16 +142,16 @@ function render(){
  const i=Number(id), active=page==='project'?'work':page
  const hasPlayer=page==='project' && Boolean(projects[i])
  document.documentElement.lang=ru?'ru':'en'
- const links=['photography','work','about'].map((s,k)=>{
+ const links=['photography','work','about | contact'].map((s,k)=>{
  const key=['photos','work','about'][k]
- return `<a href="${key}.html" data-page="${key}" ${key===page?'aria-current="page"':''}>${tr(s,['фото','работы','обо мне'][k])}</a>`
+ return `<a href="/${key}/" data-page="${key}" ${key===page?'aria-current="page"':''}>${tr(s,['фото','работы','обо мне | контакты'][k])}</a>`
  })
- $('header').innerHTML=links[0]+(page?`<a class="home-link" href="./" data-page="" aria-label="${tr('home','домой')}">
+ $('header').innerHTML=links[0]+(page?`<a class="home-link" href="/" data-page="" aria-label="${tr('home','домой')}">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
    <path d="M3 10 12 2.5 21 10v11H3Z"/>
   </svg></a>`:'')+links[1]
- const navigation=(active==='work'||active==='photos')?'':links[2]+
-  `<button id="lang">${tr('ru','en')}</button>`
+ const navigation=links[2]+((active==='work'||active==='photos')?'':
+  `<button id="lang">${tr('ru','en')}</button>`)
  $('footer').innerHTML=hasPlayer?'':navigation+external(telegram,`<svg width="26" height="26" viewBox="0 0 24 24" role="img" aria-label="Telegram">
   <path fill="currentColor" d="M2 10.7 21 3q1.5-.6 1.1 1L18.6 21q-.2 1-1.3.3L11 16.5l-3 2.8.6-4.9L18 6.8 6.5 12.9 2 11.6q-1-.4 0-.9Z"/>
  </svg>`)
@@ -314,20 +314,23 @@ function photoField(main){
  }
  grid.onpointercancel=()=>drag=null
 }
+const projectSlugs='mute placeat aspette aigel katisha mama mr-sho bel-suono magnit leroy'.split(' ')
+const projectPath=i=>projectSlugs[i]?'/'+projectSlugs[i]+'/':'/#project/'+i
 let route=''
 function navigate(next,push=false){
  const previous=route
  if(previous==='work')scrollYWork=window.scrollY
  window.dispatchEvent(new Event('pagechange'))
  route=next
- const path=route?route.replace('/','-')+'.html':'./'
- if(location.protocol!=='file:')history[push?'pushState':'replaceState'](null,'',path+location.search)
+ const path=route.startsWith('project/')?projectPath(Number(route.split('/')[1])):route?'/'+route+'/':'/'
+ if(location.protocol!=='file:')history[push?'pushState':'replaceState'](null,'',path.includes('#')?path:path+location.search)
  render()
  scrollTo(0,previous.startsWith('project/')&&route==='work'?scrollYWork:0)
 }
 function readRoute(){
- const slug=location.pathname.split('/').pop().replace(/\.html$/,'')
- const next=location.hash?location.hash.slice(1):slug.replace('project-','project/')
+ const slug=location.pathname.split('/')[1].replace(/\.html$/,'')
+ const project=projectSlugs.indexOf(slug)
+ const next=location.hash.slice(1)||(project>=0?'project/'+project:slug.replace('project-','project/'))
  const [page,id]=next.split('/')
  navigate(page==='project'&&projects[Number(id)]?'project/'+Number(id):
   ['photos','work','about'].includes(page)?page:'')
