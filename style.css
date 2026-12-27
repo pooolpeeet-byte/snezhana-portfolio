@@ -160,7 +160,7 @@ body:has(.bio) main #lang{position:fixed;z-index:3}
 header{height:max(56px,10svh);position:sticky;top:0;background:var(--bg)}
 body:has(.cinema) header{background:none}
 header a{display:grid;align-items:center;min-height:44px;justify-self:center}
-footer a[target]{display:flex;align-items:center;gap:.35em;min-height:44px}
+footer a[target]{display:flex;align-items:center;justify-content:end;min-width:44px;min-height:44px}
 footer a[target] svg{color:#f8f6ef;transition:color .25s}
 footer a[target]:is(:hover,:focus-visible) svg{color:var(--y)}
 footer:has(a:only-child){

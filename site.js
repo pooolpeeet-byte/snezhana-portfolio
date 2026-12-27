@@ -151,7 +151,7 @@ function render(){
   </svg></a>`:'')+links[1]
  const navigation=(active==='work'||active==='photos')?'':links[2]+
   `<button id="lang">${tr('ru','en')}</button>`
- $('footer').innerHTML=navigation+external(telegram,`go tg<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+ $('footer').innerHTML=navigation+external(telegram,`<svg width="26" height="26" viewBox="0 0 24 24" role="img" aria-label="Telegram">
   <path fill="currentColor" d="M2 10.7 21 3q1.5-.6 1.1 1L18.6 21q-.2 1-1.3.3L11 16.5l-3 2.8.6-4.9L18 6.8 6.5 12.9 2 11.6q-1-.4 0-.9Z"/>
  </svg>`)
  const main=$('main')
