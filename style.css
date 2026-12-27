@@ -49,14 +49,13 @@ body:has(.bio) main{flex:1;display:grid;align-items:center;padding:5svh 0 11svh}
  width:79%;margin:0 auto 0 18vw;
  line-height:1.26
 }
-.bio p{max-width:38em;margin:0 0 1.25em}
+.bio p{font-size:.92em;max-width:38em;margin:0 0 1.25em}
 .bio img{width:min(420px,calc(100% - 16px));height:auto}
-.profiles{position:relative;display:grid;justify-items:start;gap:.7em;border:1px solid;width:52%;margin-top:3em;padding:1.8em}
+.profiles{position:relative;display:grid;justify-items:start;font-size:.88em;gap:.55em;border:1px solid;width:fit-content;max-width:100%;margin-top:2em;padding:1.2em}
 .profile-frame{display:none}
 .profiles strong{font-weight:inherit;text-transform:uppercase;margin-bottom:.6em}
 @media(max-width:920px){
  .bio{width:94%;margin:auto;grid-template-columns:repeat(2,minmax(0,1fr))}
- .profiles{width:min(100%,290px)}
 }
 @media(max-width:600px){
  body:has(.bio) main{padding:6svh 0}

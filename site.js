@@ -173,7 +173,7 @@ function render(){
   main.innerHTML=`<section class="bio">
    <img src="images/p17.webp" width="1200" height="1200" alt="${tr('Snezhana Komissar with a film camera','Снежана Комиссар с плёночной камерой')}">
    <div><p>${tr('i’m a cinematographer and a graduate of moscow film school. i shoot commercials, music videos and short films. in cinema, i mostly work as a second camera operator.','я оператор-постановщик, выпускница московской школы кино. снимаю рекламу, клипы и короткий метр. в кино чаще работаю вторым оператором.')}</p><p>${tr('away from set, i shoot film, mostly medium format.','в свободное время фотографирую на плёнку, в основном на средний формат.')}</p>
-    <nav class="profiles"><span class="profile-frame" aria-hidden="true"></span><strong>${name}</strong>${external('https://vimeo.com/yourcj','vimeo ↗')}${external('https://www.instagram.com/yourcj/','instagram ↗')}${external('https://www.kinopoisk.ru/name/6828968/',tr('kinopoisk ↗','кинопоиск ↗'))}<a href="mailto:your.cj@yandex.ru">your.cj@yandex.ru</a></nav>
+    <nav class="profiles"><span class="profile-frame" aria-hidden="true"></span><strong>${name}</strong>${external('https://vimeo.com/yourcj','vimeo')}${external('https://www.instagram.com/yourcj/','instagram')}${external('https://www.kinopoisk.ru/name/6828968/',tr('kinopoisk','кинопоиск'))}<a href="mailto:your.cj@yandex.ru">your.cj@yandex.ru</a></nav>
    </div>
   </section>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
