@@ -97,6 +97,7 @@ function photo(parent,title,item,key,thumb){
   set(id)
   changed()
  })
+ return img
 }
 function video(parent,item){
  const player=element('video')
@@ -105,7 +106,22 @@ function video(parent,item){
  player.playsInline=true
  if(item.video)player.src=pending.get(item.video)?.url||videoURL(item.video)
  parent.append(player)
- const input=field(parent,'Готовое видео · MP4, H.264, звук AAC',element('input'))
+ const input=element('input'), picker=element('button','Выбрать видео')
+ const fileStatus=element('span')
+ fileStatus.setAttribute('role','status')
+ const updateFileStatus=()=>{
+  const file=pending.get(item.video)?.blob
+  fileStatus.textContent=file?file.name+' · готово к публикации':item.video?'Видео опубликовано':'Видео не добавлено'
+  picker.textContent=item.video?'Заменить видео':'Выбрать видео'
+ }
+ input.hidden=true
+ picker.type='button'
+ picker.onclick=()=>input.click()
+ updateFileStatus()
+ const upload=element('div')
+ upload.className='video-upload'
+ upload.append(picker,fileStatus,input)
+ parent.append(upload,element('p','MP4 · H.264 · звук AAC'))
  files(input,async file=>{
   if(!/\.mp4$/i.test(file.name)||!file.size||file.size>5*1024**3)throw Error('Выбери MP4 размером до 5 ГиБ.')
   const test=element('video')
@@ -120,6 +136,7 @@ function video(parent,item){
   discard(item.video)
   item.video=remember(file)
   player.src=pending.get(item.video).url
+  updateFileStatus()
   changed()
  })
  input.accept='video/mp4,.mp4'
@@ -197,17 +214,31 @@ function project(item){
  for(const name of ['Реклама','Короткий метр','Мода','Клип'])genre.append(element('option',name))
  genre.selectedIndex=item.genre
  genre.onchange=()=>{item.genre=genre.selectedIndex;changed()}
- photo(box,'Обложка',item,'cover',thumb)
- const focus=field(box,'Положение кадра по вертикали',element('input'))
+ const coverPreview=photo(box,'Обложка',item,'cover',thumb)
+ coverPreview.className='cover-preview'
+ const focus=field(box,'Кадрирование обложки',element('input'))
  focus.type='range'
  focus.value=item.focus
- focus.oninput=()=>{item.focus=Number(focus.value);changed()}
- video(box,item)
- edit(box,item,'playerTitle','Заголовок в плеере · по умолчанию название карточки')
- edit(box,item,'playerTitleRu','Русский вариант заголовка')
- edit(box,item,'description','Подпись под заголовком')
- edit(box,item,'credits','Титры · по одной строке «Роль — Имя». Оставь пустым для автоматических титров.',true)
- edit(box,item,'creditsRu','Русский вариант титров',true)
+ const previewCrop=()=>{
+  thumb.style.objectPosition=coverPreview.style.objectPosition='50% '+focus.value+'%'
+ }
+ previewCrop()
+ focus.oninput=()=>{
+  item.focus=Number(focus.value)
+  previewCrop()
+  changed()
+ }
+ const playerSection=element('details')
+ playerSection.className='player-section'
+ playerSection.open=true
+ playerSection.append(element('summary','Плеер'))
+ box.append(playerSection)
+ video(playerSection,item)
+ edit(playerSection,item,'playerTitle','Заголовок в плеере · по умолчанию название карточки')
+ edit(playerSection,item,'playerTitleRu','Русский вариант заголовка')
+ edit(playerSection,item,'description','Подпись под заголовком')
+ edit(playerSection,item,'credits','Титры · по одной строке «Роль — Имя». Оставь пустым для автоматических титров.',true)
+ edit(playerSection,item,'creditsRu','Русский вариант титров',true)
  const remove=element('button','Удалить проект')
  remove.className='delete-project'
  remove.onclick=()=>{

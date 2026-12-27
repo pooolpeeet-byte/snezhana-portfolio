@@ -20,8 +20,10 @@ textarea{min-height:110px;resize:vertical}
 details{border-bottom:1px solid #393939;padding:14px 0}
 summary{font-size:18px;overflow-wrap:anywhere}
 summary:after{content:'+';margin-left:auto}
-details[open] summary:after{content:'−'}
-summary img{width:100px;aspect-ratio:16/9;object-fit:cover}
+details[open]>summary:after{content:'−'}
+summary img,.cover-preview{aspect-ratio:16/9;object-fit:cover}
+summary img{width:100px}
+.cover-preview{width:min(100%,320px)}
 img,video{display:block;max-width:100%;max-height:300px}
 video{width:100%;background:#000}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:16px}
@@ -41,3 +43,6 @@ dialog::backdrop{background:#000b}
 .drag-handle:active{cursor:grabbing}
 summary[data-drop="before"]{box-shadow:0 -2px var(--yellow)}
 summary[data-drop="after"]{box-shadow:0 2px var(--yellow)}
+.player-section{border-top:1px solid #393939;margin-top:20px}
+.player-section>summary{margin-bottom:12px}
+.video-upload{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;overflow-wrap:anywhere}
