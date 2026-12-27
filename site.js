@@ -11,7 +11,7 @@ const projects = [
  ['магнит',0,2025,'00:30'],
  ['leroy',0,2024,'00:40']
 ]
-const instagram = 'https://www.instagram.com/yourcj/'
+const telegram = 'https://t.me/Snezhana_Komissar'
 const external = (url,label)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
 const cover = document.querySelector('.cinema')
 let ru = false, scrollYWork = 0
@@ -36,7 +36,6 @@ function home(name){
  label.textContent=title.dataset.name=name
  title.replaceChildren(label)
  cover.querySelector('p').textContent=tr('director of photography','оператор-постановщик')
- cover.querySelector('#lang').textContent=tr('ru','en')
  if(!video.src)video.src='video/showreel-v2-fhd.mp4'
  return cover
 }
@@ -144,7 +143,7 @@ function render(){
  const [page,id,frame]=location.hash.slice(1).split('/')
  const i=Number(id), active=page==='project'?'work':page
  document.documentElement.lang=ru?'ru':'en'
- const links=['photography','work','about & contact'].map((s,k)=>{
+ const links=['photography','work','about'].map((s,k)=>{
  const key=['photos','work','about'][k]
  return `<a href="#${key}" ${key===page?'aria-current="page"':''}>${tr(s,['фото','работы','обо мне'][k])}</a>`
  })
@@ -152,8 +151,8 @@ function render(){
   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
    <path d="M3 10 12 2.5 21 10v11H3Z"/>
   </svg></a>`:'')+links[1]
- $('footer').innerHTML=(active==='work'||active==='photos')?'':external(instagram,'instagram')+
-  (page&&page!=='about'?`<button id="lang">${tr('ru','en')}</button>`:'')+links[2]
+ $('footer').innerHTML=(active==='work'||active==='photos')?'':links[2]+
+  `<button id="lang">${tr('ru','en')}</button>`+external(telegram,'go tg')
  const main=$('main')
  main.onpointerenter=null
  main.className=page==='work'?'mosaic':''
@@ -179,7 +178,7 @@ function render(){
    <div><p>${tr('i’m a cinematographer and a graduate of moscow film school. i shoot commercials, music videos and short films. in cinema, i mostly work as a second camera operator.','я оператор-постановщик, выпускница московской школы кино. снимаю рекламу, клипы и короткий метр. в кино чаще работаю вторым оператором.')}</p><p>${tr('away from set, i shoot film, mostly medium format.','в свободное время фотографирую на плёнку, в основном на средний формат.')}</p>
     <nav class="profiles"><span class="profile-frame" aria-hidden="true"></span><strong>${name}</strong>${external('https://vimeo.com/yourcj','vimeo ↗')}${external('https://www.kinopoisk.ru/name/6828968/',tr('kinopoisk ↗','кинопоиск ↗'))}</nav>
    </div>
-  </section><button id="lang">${tr('ru','en')}</button>
+  </section>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
    <filter id="about-wave-flow" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
     <feTurbulence type="fractalNoise" baseFrequency=".003 .005" numOctaves="2" seed="7" result="flow"/>
