@@ -37,3 +37,7 @@ dialog::backdrop{background:#000b}
 .delete-project{color:#ff8585;border-color:#804545;margin-top:8px}.delete-project:hover{color:#fff;background:#682e2e}
 
 .project-order{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.drag-handle{cursor:grab;padding:8px;line-height:1}
+.drag-handle:active{cursor:grabbing}
+summary[data-drop="before"]{box-shadow:0 -2px var(--yellow)}
+summary[data-drop="after"]{box-shadow:0 2px var(--yellow)}

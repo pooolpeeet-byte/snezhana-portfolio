@@ -131,30 +131,62 @@ function refreshOrderButtons(){
   row.querySelector('[data-move="1"]').disabled=index===rows.length-1
  })
 }
+function saveProjectOrder(){
+ data.projectOrder=[...$('#list').children].map(row=>Number(row.dataset.projectId))
+ refreshOrderButtons()
+ changed()
+}
+let draggedProject
 function project(item){
  const box=element('details'), summary=element('summary'), thumb=element('img'), title=element('span',item.title||'Новый проект')
- summary.append(thumb,title)
+ const handle=element('span','⠿')
+ handle.className='drag-handle'
+ handle.title='Перетащить проект'
+ handle.setAttribute('aria-hidden','true')
+ handle.draggable=true
+ handle.ondragstart=event=>{
+  draggedProject=box
+  event.dataTransfer.effectAllowed='move'
+  event.dataTransfer.setData('text/plain',box.dataset.projectId)
+  event.dataTransfer.setDragImage(summary,16,16)
+ }
+ handle.ondragend=()=>{
+  draggedProject=null
+  $('#list').querySelector('[data-drop]')?.removeAttribute('data-drop')
+ }
+ summary.ondragover=event=>{
+  if(!draggedProject||draggedProject===box)return
+  event.preventDefault()
+  event.dataTransfer.dropEffect='move'
+  const {top,height}=summary.getBoundingClientRect()
+  summary.dataset.drop=event.clientY<top+height/2?'before':'after'
+ }
+ summary.ondragleave=event=>{
+  if(!summary.contains(event.relatedTarget))delete summary.dataset.drop
+ }
+ summary.ondrop=event=>{
+  if(!draggedProject||!summary.dataset.drop)return
+  event.preventDefault()
+  box[summary.dataset.drop](draggedProject)
+  delete summary.dataset.drop
+  saveProjectOrder()
+ }
+ summary.append(handle,thumb,title)
  box.append(summary)
- const id=data.projects.indexOf(item)
+ box.dataset.projectId=data.projects.indexOf(item)
  const controls=element('div')
  controls.className='project-order'
  for(const [delta,label] of [[-1,'↑ Выше'],[1,'↓ Ниже']]){
   const button=element('button',label)
   button.dataset.move=delta
   button.onclick=()=>{
-   const order=orderedProjectIds(data.projects,data.projectOrder)
-   const position=order.indexOf(id)
-   const target=position+delta
-   if(target<0||target>=order.length)return
-   if(delta<0)box.previousElementSibling.before(box)
-   else box.nextElementSibling.after(box)
-   order[position]=order[target]
-   order[target]=id
-   data.projectOrder=order
-   refreshOrderButtons()
+   const neighbor=delta<0?box.previousElementSibling:box.nextElementSibling
+   if(!neighbor)return
+   if(delta<0)neighbor.before(box)
+   else neighbor.after(box)
+   saveProjectOrder()
    const focusButton=button.disabled?controls.querySelector('button:not(:disabled)'):button
    focusButton?.focus()
-   changed()
   }
   controls.append(button)
  }
