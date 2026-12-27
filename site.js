@@ -59,7 +59,7 @@ function work(){
 function videoProject(i){
  const katisha=i===4
  const magnit=i===8
- const src=magnit?'https://storage.yandexcloud.net/snezhana-portfolio-video/Magnit_mst_CC_v2.mp4':
+ const src=magnit?'https://storage.yandexcloud.net/snezhanakomissar-video/Magnit_mst_CC_v2.mp4':
   `video/${katisha?'katisha':'mute'}.mp4`
  const title=magnit?tr('MAGNIT','МАГНИТ'):katisha?'for KATISHALIKEIT':'MUTE: CO-CRAFTED'
  const credits=magnit?[[tr('DOP','оператор-постановщик'),tr('Snezhana Komissar','Снежана Комиссар')]]:katisha?[
