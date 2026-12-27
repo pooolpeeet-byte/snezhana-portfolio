@@ -45,7 +45,7 @@ const director=i=>tr('dir: ','режиссёр: ')+projects[i][2]
 function work(){
  return projects.map(([title],i)=>{
   const [frame,focus]=covers[i]
-  return `<a class="poster" style="--focus:${focus}%" href="#project/${i}/${frame}">
+  return `<a class="poster" style="--focus:${focus}%" href="project-${i}.html" data-page="project/${i}">
    ${image(stillId(i,frame),'')}
    <span class="credits">
     <strong>${title}</strong><small>${genre(i)}</small><small>${director(i)}</small>
@@ -138,15 +138,15 @@ function setupControls(player,video){
 function render(){
  const name=tr('snezhana komissar','снежана комиссар')
  document.title=name+' — '+tr('director of photography','оператор-постановщик')
- const [page,id]=location.hash.slice(1).split('/')
+ const [page,id]=route.split('/')
  const i=Number(id), active=page==='project'?'work':page
  const hasPlayer=page==='project' && Boolean(projects[i])
  document.documentElement.lang=ru?'ru':'en'
  const links=['photography','work','about'].map((s,k)=>{
  const key=['photos','work','about'][k]
- return `<a href="#${key}" ${key===page?'aria-current="page"':''}>${tr(s,['фото','работы','обо мне'][k])}</a>`
+ return `<a href="${key}.html" data-page="${key}" ${key===page?'aria-current="page"':''}>${tr(s,['фото','работы','обо мне'][k])}</a>`
  })
- $('header').innerHTML=links[0]+(page?`<a class="home-link" href="#" aria-label="${tr('home','домой')}">
+ $('header').innerHTML=links[0]+(page?`<a class="home-link" href="./" data-page="" aria-label="${tr('home','домой')}">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
    <path d="M3 10 12 2.5 21 10v11H3Z"/>
   </svg></a>`:'')+links[1]
@@ -271,7 +271,7 @@ function photoField(main){
  resize()
  const observer=new ResizeObserver(resize)
  observer.observe(grid)
- window.addEventListener('hashchange',()=>observer.disconnect(),{once:true})
+ window.addEventListener('pagechange',()=>observer.disconnect(),{once:true})
  function move(dx,dy){
   x+=dx;y+=dy
   draw()
@@ -314,17 +314,35 @@ function photoField(main){
  }
  grid.onpointercancel=()=>drag=null
 }
+let route=''
+function navigate(next,push=false){
+ const previous=route
+ if(previous==='work')scrollYWork=window.scrollY
+ window.dispatchEvent(new Event('pagechange'))
+ route=next
+ const path=route?route.replace('/','-')+'.html':'./'
+ if(location.protocol!=='file:')history[push?'pushState':'replaceState'](null,'',path+location.search)
+ render()
+ scrollTo(0,previous.startsWith('project/')&&route==='work'?scrollYWork:0)
+}
+function readRoute(){
+ const slug=location.pathname.split('/').pop().replace(/\.html$/,'')
+ const next=location.hash?location.hash.slice(1):slug.replace('project-','project/')
+ const [page,id]=next.split('/')
+ navigate(page==='project'&&projects[Number(id)]?'project/'+Number(id):
+  ['photos','work','about'].includes(page)?page:'')
+}
 document.onclick=e=>{
- const btn=e.target.closest('button')
- if(e.target.closest('a') && location.hash==='#work')scrollYWork=window.scrollY
- if(btn?.id==='lang'){ru=!ru;render()}
+ const link=e.target.closest('a[data-page]')
+ if(link&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){
+  e.preventDefault()
+  navigate(link.dataset.page,true)
+ }
+ if(e.target.closest('#lang')){ru=!ru;render()}
 }
 document.onkeydown=e=>{
- if(e.key==='Escape'&&location.hash.startsWith('#project'))location.hash='work'
+ if(e.key==='Escape'&&route.startsWith('project/'))navigate('work',true)
 }
 history.scrollRestoration='manual'
-window.onhashchange=e=>{
- render()
- scrollTo(0,e.oldURL.includes('#project')&&location.hash==='#work'?scrollYWork:0)
-}
-render()
+window.onpopstate=readRoute
+readRoute()
