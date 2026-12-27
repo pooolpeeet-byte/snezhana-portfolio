@@ -1,14 +1,15 @@
+const videoURL = name=>'https://storage.yandexcloud.net/snezhanakomissar-video/'+name+'.mp4'
 const projects = [
- ['mute',0,'eireen emlyn'],
- ['placeat diis',1,'innokentiy smirnov'],
- ['aspette',2,'sasha isakova & yegor meshkovoy'],
- ['aigel — life is comedy',3,'alika yung'],
- ['katishalikeit',0,'innokentiy smirnov'],
- ['Nadi Ya - Мама',3,'alika yung'],
- ['mr.sho',0,'innokentiy smirnov'],
- ['bel suono',3,'liza prigozhina'],
- ['магнит',0,'svetlana permyakova'],
- ['leroy',0,'snezhana komissar']
+ ['mute',0,'eireen emlyn','mute'],
+ ['placeat diis',1,'innokentiy smirnov','placeat'],
+ ['aspette',2,'sasha isakova & yegor meshkovoy','aspette'],
+ ['aigel — life is comedy',3,'alika yung','aigel'],
+ ['katishalikeit',0,'innokentiy smirnov','katisha'],
+ ['Nadi Ya - Мама',3,'alika yung','mama'],
+ ['mr.sho',0,'innokentiy smirnov','mr-sho'],
+ ['bel suono',3,'liza prigozhina','bel-suono'],
+ ['магнит',0,'svetlana permyakova','Magnit_mst_CC_v2'],
+ ['leroy',0,'snezhana komissar','leroy']
 ]
 const telegram = 'https://t.me/Snezhana_Komissar'
 const external = (url,label)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
@@ -19,7 +20,6 @@ const tr = (en,r)=>ru?r:en
 const num = i=>String(i+1).padStart(2,'0')
 const genre = i=>tr(['commercial','short film','fashion','music video'],['реклама','короткий метр','мода','клип'])[projects[i][1]]
 const image = (id,alt)=>`<img src="images/${id}.webp" alt="${alt}">`
-const strip = i=>`<div class="strip">${[0,1,2].map(n=>`<a href="#project/${i}/${n}">${image('w'+(3*i+n),projects[i][0]+' / '+(n+1))}</a>`).join('')}</div>`
 function trackLight(e){
  const x=Math.max(0,Math.min(e.offsetX,this.offsetWidth))+'px'
  const y=Math.max(0,Math.min(e.offsetY,this.offsetHeight))+'px'
@@ -35,7 +35,7 @@ function home(name){
  label.textContent=title.dataset.name=name
  title.replaceChildren(label)
  cover.querySelector('p').textContent=tr('director of photography','оператор-постановщик')
- if(!video.src)video.src='video/showreel-v2-fhd.mp4'
+ if(!video.src)video.src=videoURL('showreel-v2-fhd')
  return cover
 }
 // Кадр из тройки или отдельный стилл, вертикальный фокус в процентах.
@@ -56,16 +56,16 @@ function work(){
 function videoProject(i){
  const katisha=i===4
  const magnit=i===8
- const src=magnit?'https://storage.yandexcloud.net/snezhanakomissar-video/Magnit_mst_CC_v2.mp4':
-  `video/${katisha?'katisha':'mute'}.mp4`
- const title=magnit?tr('MAGNIT','МАГНИТ'):katisha?'for KATISHALIKEIT':'MUTE: CO-CRAFTED'
+ const [name,,directorName,file]=projects[i]
+ const src=videoURL(file)
+ const title=magnit?tr('MAGNIT','МАГНИТ'):katisha?'for KATISHALIKEIT':i===0?'MUTE: CO-CRAFTED':name
  const credits=magnit?[[tr('DOP','оператор-постановщик'),tr('Snezhana Komissar','Снежана Комиссар')]]:katisha?[
   ['Director','Smirnov Innokentiy'],
   ['DOP','Komissar Snezhana'],
   ['Executive producer','Aksenova Anastasiia'],
   ['Compositor','Chernikov Kita'],
   ['Rental','@yourrental']
- ]:[
+ ]:i===0?[
   ['director idea','eireenindust'],
   ['dop','yourcj'],
   ['producer/1AD','aleksandramgl'],
@@ -76,8 +76,8 @@ function videoProject(i){
   ['sound','fealmusician'],
   ['color','anton.veselovskii'],
   ['special thanks','tonyskorobogatov kinoarenda_msk']
- ]
- return `<section class="mute-project" lang="${magnit&&ru?'ru':'en'}">
+ ]:[[tr('Director','режиссёр'),directorName],[tr('DOP','оператор-постановщик'),tr('Snezhana Komissar','Снежана Комиссар')]]
+ return `<section class="mute-project" lang="${!katisha&&i!==0&&ru?'ru':'en'}">
   <video playsinline preload="metadata" aria-label="${title}" src="${src}"></video>
   <div class="mute-overlay">
    <div><h1>${title}</h1>${i!==0?'':'<p>mute.moscow starring mar4cut katya.shmo</p>'}</div>
@@ -138,7 +138,7 @@ function setupControls(player,video){
 function render(){
  const name=tr('snezhana komissar','снежана комиссар')
  document.title=name+' — '+tr('director of photography','оператор-постановщик')
- const [page,id,frame]=location.hash.slice(1).split('/')
+ const [page,id]=location.hash.slice(1).split('/')
  const i=Number(id), active=page==='project'?'work':page
  document.documentElement.lang=ru?'ru':'en'
  const links=['photography','work','about'].map((s,k)=>{
@@ -158,7 +158,7 @@ function render(){
  main.onpointerenter=null
  main.className=page==='work'?'mosaic':''
  if(page==='work')main.innerHTML=work()
- else if(page==='project' && [0,4,8].includes(i)){
+ else if(page==='project' && projects[i]){
   main.innerHTML=videoProject(i)
   const video=main.querySelector('video')
   setupControls(video.parentElement,video)
@@ -168,10 +168,6 @@ function render(){
    video.classList.toggle('playing',!video.paused)
    play.setAttribute('aria-label',video.paused?'Play':'Pause')
   }
- }
- else if(page==='project' && projects[i]){
- const n=frame===covers[i][0] || [0,1,2].includes(+frame)?frame:1
- main.innerHTML=`<section class="detail"><div class="line"><h2>${projects[i][0]} <small>${genre(i)}<br>${director(i)}</small></h2><a href="#work" aria-label="${tr('Close','Закрыть')}">×</a></div>${image(stillId(i,n),projects[i][0])}${strip(i)}</section>`
  }else if(page==='photos')photoField(main)
  else if(page==='about'){
   main.innerHTML=`<section class="bio">
