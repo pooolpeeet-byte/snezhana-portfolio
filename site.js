@@ -149,8 +149,11 @@ function render(){
   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
    <path d="M3 10 12 2.5 21 10v11H3Z"/>
   </svg></a>`:'')+links[1]
- $('footer').innerHTML=(active==='work'||active==='photos')?'':links[2]+
-  `<button id="lang">${tr('ru','en')}</button>`+external(telegram,'go tg')
+ const navigation=(active==='work'||active==='photos')?'':links[2]+
+  `<button id="lang">${tr('ru','en')}</button>`
+ $('footer').innerHTML=navigation+external(telegram,`go tg<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+  <path fill="currentColor" d="M2 10.7 21 3q1.5-.6 1.1 1L18.6 21q-.2 1-1.3.3L11 16.5l-3 2.8.6-4.9L18 6.8 6.5 12.9 2 11.6q-1-.4 0-.9Z"/>
+ </svg>`)
  const main=$('main')
  main.onpointerenter=null
  main.className=page==='work'?'mosaic':''

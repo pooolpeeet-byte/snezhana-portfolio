@@ -160,7 +160,16 @@ body:has(.bio) main #lang{position:fixed;z-index:3}
 header{height:max(56px,10svh);position:sticky;top:0;background:var(--bg)}
 body:has(.cinema) header{background:none}
 header a{display:grid;align-items:center;min-height:44px;justify-self:center}
-footer:empty{display:none}
+footer a[target]{display:flex;align-items:center;gap:.35em;min-height:44px}
+footer a[target] svg{color:#f8f6ef;transition:color .25s}
+footer a[target]:is(:hover,:focus-visible) svg{color:var(--y)}
+footer:has(a:only-child){
+ position:fixed;right:0;bottom:env(safe-area-inset-bottom);display:flex;
+ pointer-events:none;filter:drop-shadow(0 1px 3px #000);
+}
+footer a:only-child{pointer-events:auto}
+body:has(.mute-project) footer{bottom:calc(44px + env(safe-area-inset-bottom));height:44px}
+body:has(.mute-project .playing) footer{visibility:hidden}
 .home-link{color:#fff;width:44px;place-items:center}
 body:has(.mosaic,.grid) header{
  position:fixed;width:100vw;height:10svh;background:none;pointer-events:none;
