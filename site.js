@@ -1,4 +1,4 @@
-let {projects,photos,about} = portfolioContent
+let {projects,photos,about,projectOrder} = portfolioContent
 const escapeHTML = value=>String(value).replace(/[&<>"']/g, char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char])
 const telegram = 'https://t.me/Snezhana_Komissar'
 const external = (url,label)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
@@ -29,8 +29,8 @@ function home(name){
 }
 const director=i=>tr('dir: ','режиссёр: ')+escapeHTML(projects[i].director)
 function work(){
- return projects.map(({title,cover,focus,deleted},i)=>{
-  if(deleted)return ''
+ return orderedProjectIds(projects,projectOrder).map(i=>{
+  const {title,cover,focus}=projects[i]
   return `<a class="poster" style="--focus:${Number(focus)}%" href="${projectPath(i)}" data-page="project/${i}">
    ${image(cover,'')}
    <span class="credits">
@@ -313,7 +313,7 @@ async function startPortfolio(){
   const response=await fetch(catalogURL,{cache:'no-store',signal:AbortSignal.timeout(4000)})
   if(response.ok){
    const data=await response.json()
-   if(validCatalog(data))({projects,photos,about}=data)
+   if(validCatalog(data))({projects,photos,about,projectOrder}=data)
   }
  }catch{ /* The embedded portfolio remains available offline. */ }
  readRoute()

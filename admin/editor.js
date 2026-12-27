@@ -124,10 +124,41 @@ function video(parent,item){
  })
  input.accept='video/mp4,.mp4'
 }
+function refreshOrderButtons(){
+ const rows=[...$('#list').children]
+ rows.forEach((row,index)=>{
+  row.querySelector('[data-move="-1"]').disabled=index===0
+  row.querySelector('[data-move="1"]').disabled=index===rows.length-1
+ })
+}
 function project(item){
  const box=element('details'), summary=element('summary'), thumb=element('img'), title=element('span',item.title||'Новый проект')
  summary.append(thumb,title)
  box.append(summary)
+ const id=data.projects.indexOf(item)
+ const controls=element('div')
+ controls.className='project-order'
+ for(const [delta,label] of [[-1,'↑ Выше'],[1,'↓ Ниже']]){
+  const button=element('button',label)
+  button.dataset.move=delta
+  button.onclick=()=>{
+   const order=orderedProjectIds(data.projects,data.projectOrder)
+   const position=order.indexOf(id)
+   const target=position+delta
+   if(target<0||target>=order.length)return
+   if(delta<0)box.previousElementSibling.before(box)
+   else box.nextElementSibling.after(box)
+   order[position]=order[target]
+   order[target]=id
+   data.projectOrder=order
+   refreshOrderButtons()
+   const focusButton=button.disabled?controls.querySelector('button:not(:disabled)'):button
+   focusButton?.focus()
+   changed()
+  }
+  controls.append(button)
+ }
+ box.append(controls)
  edit(box,item,'title','Название карточки').addEventListener('input',()=>title.textContent=item.title)
  edit(box,item,'director','Режиссёр')
  const genre=field(box,'Категория',element('select'))
@@ -154,10 +185,11 @@ function project(item){
   if(index<0)return
   // Preserve the slot: existing public project URLs and legacy links use the index.
   data.projects[index]={deleted:true}
-  discard(item.cover);discard(item.video);box.remove();changed()
+  discard(item.cover);discard(item.video);box.remove();refreshOrderButtons();changed()
  }
  box.append(remove)
  $('#list').append(box)
+ refreshOrderButtons()
  return box
 }
 function gallery(){
@@ -178,7 +210,7 @@ function gallery(){
 }
 function draw(){
  $('#list').replaceChildren()
- data.projects.forEach(item=>{if(!item.deleted)project(item)})
+ orderedProjectIds(data.projects,data.projectOrder).forEach(id=>project(data.projects[id]))
  $('#add').onclick=()=>{
   const item={title:'',director:'',genre:0,focus:50,video:'',cover:''}
   data.projects.push(item)
