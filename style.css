@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-:root{--y:#ffe21c;--pad:3vw;--bg:#090909;color:#f8f6ef;background:var(--bg);font:16px "Helvetica Neue",Arial,sans-serif}
+:root{--y:#ffe21c;--pad:3vw;--bg:#090909;color:#f8f6ef;background:var(--bg);font:16px "Roboto Mono",monospace}
 body,h1,h2{margin:0}
 a,button{color:inherit;text-decoration:none;transition:color .2s}
 button{border:none;background:none;padding:0;cursor:pointer;font:inherit}
@@ -17,13 +17,13 @@ section,article{margin:0 var(--pad)}
 .cinema video,.cinema:after{position:absolute;inset:0;height:100%;object-fit:cover;z-index:-2}
 .cinema video{width:100%;pointer-events:none}
 .cinema:after{content:'';background:linear-gradient(#0006,transparent 30%,#0002 60%,#000a);z-index:-1}
-.detail .line>a{font:30px/44px Arial;min-width:40px}
+.detail .line>a{font-size:30px;line-height:44px;min-width:40px}
 .strip{display:grid;grid-template-columns:repeat(3,1fr);gap:.5vw}
 .strip a{display:grid;align-content:center}
 .strip img{transition:opacity .25s}
 .strip a:hover img{opacity:.72}
 .line{padding:1em 0;font-size:clamp(17px,1.65vw,28px);letter-spacing:-.035em}
-.line small{font:15px "Helvetica Neue",Arial}
+.line small{font-size:15px}
 .detail{min-height:82svh;max-width:1300px;margin:auto;padding:0 var(--pad)}
 .detail>img{height:60svh;object-fit:contain}
 .detail .strip{max-width:360px;margin:2em auto}
@@ -73,17 +73,15 @@ footer #lang{letter-spacing:inherit;min-height:44px;min-width:44px;justify-self:
  .line small{font-size:12px}
 }
 /* Главная · фрейм 1440 × 900 */
-body{font-family:Helvetica,Arial,sans-serif}
 body:has(.cinema) :is(header,footer){
  position:absolute;width:100%;height:10svh;display:flex;
 }
 body:has(.cinema) footer a{max-width:none}
 header,footer,.bio,.detail .line>a{
- font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;
  font-weight:300;font-size:clamp(13px,1.05vw,22px);letter-spacing:.08em;
 }
 .cinema>a{position:absolute;top:48.89%;left:50%;width:max-content;transform:translate(-50%,-50%)}
-.cinema h1{font:500 5.5556vw/1 "Roboto Mono",monospace;letter-spacing:-.06em;white-space:nowrap}
+.cinema h1{font-weight:500;font-size:5.5556vw;line-height:1;letter-spacing:-.06em;white-space:nowrap}
 @property --light-x{syntax:"<length-percentage>";inherits:false;initial-value:50%}
 @property --light-y{syntax:"<length-percentage>";inherits:false;initial-value:50%}
 @property --drift{syntax:"<percentage>";inherits:false;initial-value:0%}
