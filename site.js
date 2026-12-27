@@ -149,9 +149,10 @@ function render(){
   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
    <path d="M3 10 12 2.5 21 10v11H3Z"/>
   </svg></a>`:'')+links[1]
- $('footer').innerHTML=(active==='work'||active==='photos'||active==='about')?'':external(instagram,'instagram')+
-  (page?`<button id="lang">${tr('ru','en')}</button>`:'')+links[2]
+ $('footer').innerHTML=(active==='work'||active==='photos')?'':external(instagram,'instagram')+
+  (page&&page!=='about'?`<button id="lang">${tr('ru','en')}</button>`:'')+links[2]
  const main=$('main')
+ main.onpointerenter=null
  main.className=page==='work'?'mosaic':''
  if(page==='work')main.innerHTML=work()
  else if(page==='project' && (i===0||i===4)){
@@ -170,121 +171,103 @@ function render(){
  main.innerHTML=`<section class="detail"><div class="line"><h2>${projects[i][0]} <small>${genre(i)} · ${projects[i][2]} · ${projects[i][3]}<br>${director(i)}</small></h2><a href="#work" aria-label="${tr('Close','Закрыть')}">×</a></div>${image(stillId(i,n),projects[i][0])}${strip(i)}</section>`
  }else if(page==='photos')photoField(main)
  else if(page==='about'){
-  main.innerHTML=`<canvas class="waves" aria-hidden="true"></canvas><section class="bio">
+  main.innerHTML=`<section class="bio">
+   <img src="images/p17.webp" width="1200" height="1200" alt="${tr('Snezhana Komissar with a film camera','Снежана Комиссар с плёночной камерой')}">
    <div><p>${tr('i’m a cinematographer and a graduate of moscow film school. i shoot commercials, music videos and short films. in cinema, i mostly work as a second camera operator.','я оператор-постановщик, выпускница московской школы кино. снимаю рекламу, клипы и короткий метр. в кино чаще работаю вторым оператором.')}</p><p>${tr('away from set, i shoot film, mostly medium format.','в свободное время фотографирую на плёнку, в основном на средний формат.')}</p>
-    <nav class="profiles"><strong>${name}</strong>${external('https://vimeo.com/yourcj','vimeo ↗')}${external('https://www.kinopoisk.ru/name/6828968/',tr('kinopoisk ↗','кинопоиск ↗'))}${external(instagram,'instagram ↗')}</nav>
+    <nav class="profiles"><span class="profile-frame" aria-hidden="true"></span><strong>${name}</strong>${external('https://vimeo.com/yourcj','vimeo ↗')}${external('https://www.kinopoisk.ru/name/6828968/',tr('kinopoisk ↗','кинопоиск ↗'))}</nav>
    </div>
-   <img src="images/contact.jpg" width="640" height="640" alt="${name}">
-  </section>`
-  animateWaves(main.firstElementChild)
+  </section><button id="lang">${tr('ru','en')}</button>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+   <filter id="about-wave-flow" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".003 .005" numOctaves="2" seed="7" result="flow"/>
+    <feDisplacementMap in="SourceGraphic" in2="flow" scale="0" xChannelSelector="R" yChannelSelector="G">
+     <animate attributeName="scale" values="0;34;0;-34;0" dur="36s" repeatCount="indefinite"
+      calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/>
+     <animate class="wave-hover" attributeName="scale" begin="indefinite" additive="sum"
+      values="0;14;0" dur="4s" restart="whenNotActive" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1"/>
+    </feDisplacementMap>
+   </filter>
+  </svg>`
+  const waveHover=main.querySelector('.wave-hover')
+  main.onpointerenter=e=>{
+   if(e.pointerType==='mouse'&&matchMedia('(prefers-reduced-motion:no-preference)').matches)waveHover.beginElement()
+  }
+  const profiles=main.querySelector('.profiles')
+  profiles.onpointermove=profiles.onpointerleave=e=>{
+   const box=profiles.getBoundingClientRect()
+   trackLight.call(profiles.firstElementChild,{offsetX:e.clientX-box.left,offsetY:e.clientY-box.top})
+  }
  }
  else if(cover.isConnected)home(name)
  else {
   main.replaceChildren(home(name))
   cover.querySelector("video").play().catch(()=>{})
  }
- document.querySelectorAll('header a:not(.home-link),footer a,#lang,.profiles a,.cinema h1,.cinema p').forEach(el=>{
+ document.querySelectorAll('header a:not(.home-link),footer a,#lang,.profiles a,.profiles strong,.bio p,.cinema h1,.cinema p').forEach(el=>{
   el.classList.add('text-light')
   el.onpointermove=el.onpointerleave=trackLight
  })
-}
-function animateWaves(waves){
- const reduced=matchMedia('(prefers-reduced-motion: reduce)')
- const pen=waves.getContext('2d')
- let waveFrame,last=0,activity=0,impulse=0,mouseX=0,mouseY=0,targetX=0,targetY=0
- function ripple(now){
-  if(!waves.isConnected)return
-  if(!reduced.matches)waveFrame=requestAnimationFrame(ripple)
-  if(last && now-last<16)return
-  const dt=Math.min(.1,(now-last)/1000)
-  last=now
-  const ease=1-Math.exp(-3.5*dt)
-  mouseX+=(targetX-mouseX)*ease
-  mouseY+=(targetY-mouseY)*ease
-  impulse*=Math.exp(-1.35*dt)
-  activity+=(impulse-activity)*ease
-  const t=now*.00016
-  const radius=Math.min(210,innerWidth*.32)
-  pen.clearRect(0,0,innerWidth,innerHeight)
-  for(let y=-100;y<innerHeight+100;y+=11){
-   const dy=(y-mouseY)/radius
-   const phase=y*.012+t
-   pen.beginPath()
-   for(let x=-100;x<=innerWidth+108;x+=8){
-    const dx=(x-mouseX)/radius
-    const bend=activity*radius*.30*Math.exp(-dx*dx-dy*dy)
-    const wave=23*Math.sin(x*.009+phase)+12*Math.cos(x*.018-y*.015-t*.7)
-    const detail=5*Math.sin(x*.034+Math.sin(phase)*3+t)
-    pen.lineTo(x+dx*bend,y+wave+detail+(dy-.65)*bend)
-   }
-   pen.stroke()
-  }
- }
- function resize(){
-  const ratio=Math.min(devicePixelRatio,2)
-  waves.width=innerWidth*ratio
-  waves.height=innerHeight*ratio
-  pen.scale(ratio,ratio)
-  pen.lineCap='round'
-  pen.lineWidth=1.8
-  pen.setLineDash([.1,4.4])
-  const light=pen.createLinearGradient(0,0,innerWidth,0)
-  pen.globalAlpha=.68
-  light.addColorStop(0,'#ffffff66')
-  light.addColorStop(.4,'#ffffff22')
-  light.addColorStop(.78,'#ffffffcc')
-  light.addColorStop(1,'#ffffff55')
-  pen.strokeStyle=light
-  cancelAnimationFrame(waveFrame)
-  last=0
-  ripple(performance.now())
- }
- function track(e){
-  if(reduced.matches)return
-  if(activity<.01 && impulse<.01){mouseX=e.clientX;mouseY=e.clientY}
-  targetX=e.clientX
-  targetY=e.clientY
-  impulse=1
- }
- resize()
- reduced.onchange=resize
- window.addEventListener('pointermove',track)
- window.addEventListener('resize',resize)
- window.addEventListener('hashchange',()=>{
-  cancelAnimationFrame(waveFrame)
-  reduced.onchange=null
-  window.removeEventListener('pointermove',track)
-  window.removeEventListener('resize',resize)
- },{once:true})
 }
 function photoField(main){
  main.innerHTML='<section class="grid"></section>'
  const grid=main.firstElementChild
  const wrap=(n,size)=>(n%size+size)%size
- let x=0,y=0,size,drag,frame,vx=0,vy=0
- const tiles=Array.from({length:30},()=>{
+ let x=0,y=0,size,drag,frame,vx=0,vy=0,scale=1,gestureScale
+ const photos=[
+  0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15,
+  16, 17, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 31, 33, 34,
+  36, 37, 38, 39, 40, 44, 45, 46, 47, 48, 50, 51, 52, 54, 55,
+  56, 57, 58, 59, 60, 61, 66, 67, 69, 70, 71, 72, 73, 74, 80,
+  81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 92, 94, 96, 97, 98,
+  99, 100, 101, 102, 103, 104, 110, 112, 113, 114, 115, 116, 117, 118, 119,
+  120, 122, 123, 124, 125, 127, 129, 130, 131, 132, 136, 137, 138, 139, 141,
+  142, 143, 146, 147, 148, 152, 153, 154, 157, 158, 159, 160, 161, 162, 163,
+  166, 167, 168, 169, 170, 171, 173, 175, 177, 182, 183, 184
+ ]
+ const poolSide=8
+ const tiles=Array.from({length:poolSide**2},()=>{
   const tile=document.createElement('div')
   grid.append(tile)
   return tile
  })
  function draw(){
   tiles.forEach((tile,i)=>{
-   const col=Math.floor(x/size)+wrap(i-Math.floor(x/size),6)
+   const col=Math.floor(x/size)+wrap(i-Math.floor(x/size),poolSide)
    const top=y+wrap(col,2)*Math.round(size/2)
-   const row=Math.floor(top/size)+wrap(Math.floor(i/6)-Math.floor(top/size),5)
-   const id=wrap(col+5*row,24)
+   const row=Math.floor(top/size)+wrap(Math.floor(i/poolSide)-Math.floor(top/size),poolSide)
+   const index=wrap(col+7*row,photos.length)
+   const id=photos[index]
    if(tile.dataset.photo!==String(id)){
     tile.dataset.photo=id
-    tile.innerHTML=image('p'+id,tr('photograph ','фотография ')+num(id))
+    tile.innerHTML=image('p'+id,tr('photograph ','фотография ')+num(index))
    }
    tile.style.transform='translate3d('+Math.round(col*size-x)+'px,'+Math.round(row*size-top)+'px,0)'
   })
  }
  function resize(){
-  size=Math.ceil(Math.max(grid.clientWidth/(grid.clientWidth<700?1.8:3.6),grid.clientHeight/4))
+  const width=grid.clientWidth, height=grid.clientHeight
+  const nextSize=Math.max(1,Math.ceil(Math.max(width/(width<700?2.4:5),height/5.4)*scale))
+  if(size){
+   x=(x+width/2)*nextSize/size-width/2
+   y=(y+height/2)*nextSize/size-height/2
+  }
+  size=nextSize
   grid.style.setProperty('--tile',size+'px')
   draw()
  }
+ function zoom(nextScale){
+  scale=Math.max(.8,Math.min(1.35,nextScale))
+  cancelAnimationFrame(frame)
+  resize()
+ }
+ grid.addEventListener('gesturestart',e=>{
+  e.preventDefault()
+  gestureScale=scale
+ },{passive:false})
+ grid.addEventListener('gesturechange',e=>{
+  e.preventDefault()
+  zoom(gestureScale*e.scale)
+ },{passive:false})
  resize()
  const observer=new ResizeObserver(resize)
  observer.observe(grid)
@@ -293,13 +276,16 @@ function photoField(main){
   x+=dx;y+=dy
   draw()
  }
- grid.onwheel=e=>{
-  if(e.ctrlKey)return
+ grid.addEventListener('wheel',e=>{
   e.preventDefault()
+  const deltaUnit=e.deltaMode===1?16:1
+  if(e.ctrlKey){
+   zoom(scale*Math.exp(-e.deltaY*deltaUnit*.008))
+   return
+  }
   cancelAnimationFrame(frame)
-  const scale=e.deltaMode===1?16:1
-  move((e.shiftKey?e.deltaY:e.deltaX)*scale,e.shiftKey?0:e.deltaY*scale)
- }
+  move((e.shiftKey?e.deltaY:e.deltaX)*deltaUnit,e.shiftKey?0:e.deltaY*deltaUnit)
+ },{passive:false})
  grid.onpointerdown=e=>{
   if(!e.isPrimary||e.button!==0)return
   cancelAnimationFrame(frame)

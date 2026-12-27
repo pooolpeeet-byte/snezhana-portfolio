@@ -6,7 +6,7 @@ button{border:none;background:none;padding:0;cursor:pointer;font:inherit}
 a:hover,button:hover,b,[aria-current]{color:var(--y)}
 b{font-weight:400;font-variant-numeric:tabular-nums}
 img{display:block;width:100%}
-header,footer,.line,.caption{display:flex;align-items:center;justify-content:space-between}
+header,footer,.line{display:flex;align-items:center;justify-content:space-between}
 header,footer{position:relative;padding:0 var(--pad);z-index:2;display:grid;grid-template-columns:1fr auto 1fr}
 header a:last-child,footer a:last-child{grid-column:3;justify-self:end}
 footer a:first-child{justify-self:start}
@@ -17,7 +17,6 @@ section,article{margin:0 var(--pad)}
 .cinema video,.cinema:after{position:absolute;inset:0;height:100%;object-fit:cover;z-index:-2}
 .cinema video{width:100%;pointer-events:none}
 .cinema:after{content:'';background:linear-gradient(#0006,transparent 30%,#0002 60%,#000a);z-index:-1}
-.arrows{display:inline-flex;gap:14px}
 .detail .line>a{font:30px/44px Arial;min-width:40px}
 .strip{display:grid;grid-template-columns:repeat(3,1fr);gap:.5vw}
 .strip a{display:grid;align-content:center}
@@ -32,32 +31,36 @@ section,article{margin:0 var(--pad)}
 .grid{position:fixed;inset:0;margin:0;overflow:clip;touch-action:none;user-select:none;cursor:grab}
 .grid>div{position:absolute;top:0;left:0;width:var(--tile);height:var(--tile);cursor:inherit}
 .grid:active{cursor:grabbing}
-.grid img{height:100%;object-fit:cover;pointer-events:none}
-body:has(.bio){display:flex;flex-direction:column;min-height:100svh;color:#ddd}
+.grid img{height:100%;object-fit:cover;object-position:center top;pointer-events:none}
+body:has(.bio){display:flex;flex-direction:column;min-height:100svh;color:#ddd;background:#000}
+body:has(.bio){isolation:isolate}
+body:has(.bio)::before{
+ content:none;position:fixed;inset:-8%;z-index:-1;pointer-events:none;
+ background:linear-gradient(90deg,#0007,#000a 42%,#0007),url("images/about-wave-wide.webp") center / cover no-repeat;
+}
+@media(prefers-reduced-motion:no-preference){
+ body:has(.bio)::before{filter:url(#about-wave-flow)}
+}
 body:has(.bio) header{background:transparent}
-canvas.waves{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;background:#000;filter:blur(.85px) brightness(1.25)}
 .bio{position:relative}
 body:has(.bio) main{flex:1;display:grid;align-items:center;padding:5svh 0 11svh}
 .bio{
- display:grid;grid-template-columns:79% 17%;gap:4%;align-items:start;
- width:clamp(650px,44vw,1000px);margin:0 auto 0 26vw;
- font-size:clamp(13px,.68vw,17px);line-height:1.26
+ display:grid;grid-template-columns:32vw minmax(0,1fr);align-items:start;
+ width:79%;margin:0 auto 0 18vw;
+ line-height:1.26
 }
-.bio p{max-width:38em;font-style:italic;margin:0 0 1.25em}
-.bio img{height:auto;aspect-ratio:3/4;object-fit:cover;object-position:70% center;margin-top:4em}
-.profiles{display:grid;justify-items:start;gap:.7em;border:1px solid;width:52%;margin-top:3em;padding:1.8em}
+.bio p{max-width:38em;margin:0 0 1.25em}
+.bio img{width:min(420px,calc(100% - 16px));height:auto}
+.profiles{position:relative;display:grid;justify-items:start;gap:.7em;border:1px solid;width:52%;margin-top:3em;padding:1.8em}
+.profile-frame{display:none}
 .profiles strong{font-weight:400;text-transform:uppercase;margin-bottom:.6em}
 @media(max-width:920px){
- .bio{width:88%;margin:auto;grid-template-columns:72% 24%;font-size:15px}
+ .bio{width:94%;margin:auto;grid-template-columns:repeat(2,minmax(0,1fr))}
  .profiles{width:min(100%,290px)}
 }
 @media(max-width:600px){
  body:has(.bio) main{padding:6svh 0}
- .bio>div{display:contents}
- .bio{display:grid;grid-template-columns:62% 34%;gap:16px 4%}
- .bio p{grid-column:1/-1;margin:0}
- .bio img{width:100%;margin:0}
- .profiles{margin:0;padding:1em;font-size:14px}
+ .profiles{margin-top:1.5em;padding:1em}
 }
 @media(max-width:700px){
 .cinema h1{font-size:10vw}
@@ -75,7 +78,7 @@ body{font-family:Helvetica,Arial,sans-serif}
 body:has(.cinema) :is(header,footer){
  position:absolute;width:100%;height:10svh;display:flex;
 }
-header,footer,.cinema #lang{
+header,footer,main #lang{
  font-size:clamp(15px,1.25vw,26px);letter-spacing:-.04em;
 }
 body:has(.cinema) footer a{max-width:none}
@@ -92,7 +95,7 @@ body:has(.cinema) footer a{max-width:none}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){
  @supports (background-clip:text){
   .cinema h1{position:relative;padding-right:.08em;margin-right:-.08em}
-  .text-light:is(a,button,h1,p){
+  .text-light:is(a,button,h1,p,strong),.profile-frame{
    color:#f8f6ef;transition:color 1.6s ease-in,--light-x .7s ease-out,--light-y .7s ease-out,--echo-x 1.4s ease-out,--echo-y 1.4s ease-out;
    animation:lightDrift 2.5s ease-in-out -1.25s infinite alternate paused,echoDrift 2.5s ease-in-out -.15s infinite alternate paused;
    --paint:
@@ -100,6 +103,13 @@ body:has(.cinema) footer a{max-width:none}
     radial-gradient(ellipse 28% 140% at calc(var(--echo-x,50%) + var(--echo-drift,0%)) var(--echo-y,50%),#ffc329,#ffe21cbb 38%,transparent),
     #fff;
   }
+  .profile-frame{
+   display:block;position:absolute;inset:-1px;padding:1px;pointer-events:none;
+   background:var(--paint);opacity:0;transition-property:opacity,--light-x,--light-y,--echo-x,--echo-y;
+   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+   -webkit-mask-composite:xor;mask-composite:exclude;
+  }
+  .profiles:hover .profile-frame{opacity:1}
   .text-light:not(h1),.cinema h1 span,.cinema h1::after{
    background:var(--paint);
    background-clip:text;
@@ -128,20 +138,22 @@ body:has(.cinema) footer a{max-width:none}
    .cinema h1:hover::after{opacity:1;transition:opacity .4s}
   }
   .text-light[aria-current]{color:var(--y)}
-  .text-light:is(a,button,h1,p):hover,.cinema a:hover p.text-light{color:transparent;transition-duration:.4s,.7s,.7s,1.4s,1.4s;animation-play-state:running}
+  .text-light:is(a,button,h1,p,strong):hover,.profiles:hover .profile-frame,.cinema a:hover p.text-light{color:transparent;transition-duration:.4s,.7s,.7s,1.4s,1.4s;animation-play-state:running}
  }
 }
 .cinema p,footer a[target]{font-weight:300;letter-spacing:.02em}
 .cinema p{font-size:clamp(15px,1.667vw,36px)}
 .cinema p{position:absolute;right:.55em;top:calc(50% + 4.1vw);transform:translateY(-50%);white-space:nowrap;margin:0}
-.cinema button{position:absolute;transform:translateY(-50%);min-width:44px;height:44px}
-.cinema #lang{left:var(--pad);top:49.1%;text-align:left}
+main #lang{position:absolute;transform:translateY(-50%);min-width:44px;height:44px}
+main #lang{left:var(--pad);top:49.1dvh;text-align:left}
+body:has(.bio) main #lang{position:fixed;z-index:3}
 @media(max-width:850px){
  .cinema h1{font-size:10.5vw}
  .cinema p{top:calc(50% + 8vw);right:0;font-size:15px}
  body:has(.cinema) header{pointer-events:none}
  body:has(.cinema) header a{pointer-events:auto}
- .cinema #lang{left:50%;top:5svh;transform:translate(-50%,-50%);text-align:center;z-index:3}
+ body:has(.bio) .home-link{transform:translateX(-44px)}
+ main #lang{left:50%;top:5svh;transform:translate(-50%,-50%);text-align:center;z-index:3}
 }
 
 .profiles a:hover{text-decoration:underline}
@@ -196,10 +208,11 @@ body:has(.mute-project) header{position:absolute;width:100%;background:none;tran
 body:has(.mute-project .playing) header{opacity:0;visibility:hidden;pointer-events:none}
 .mute-project{position:relative;margin:0;height:100dvh;background:#000}
 .mute-project video{display:block;width:100%;height:100%;object-fit:contain}
+.bio,.mute-overlay{font-size:clamp(14px,1.1vw,18px)}
 .mute-overlay{
  position:absolute;inset:0;pointer-events:none;display:grid;grid-template-columns:fit-content(100%);justify-content:end;align-content:space-between;
  padding:max(56px,10svh) var(--pad) max(94px,12svh);background:linear-gradient(#0006,transparent 40%,#0007);
- font-size:clamp(14px,1.1vw,18px);line-height:1.4;transition:opacity .25s
+ line-height:1.4;transition:opacity .25s
 }
 .mute-play{position:absolute;inset:0;margin:auto;width:clamp(48px,7vw,84px);aspect-ratio:1;display:grid;place-items:center}
 .mute-play svg{width:72%}
@@ -212,7 +225,8 @@ body:has(.mute-project .playing) header{opacity:0;visibility:hidden;pointer-even
 .mute-project dt{color:#ddd}
 .mute-project dd{margin:0;overflow-wrap:anywhere}
 @media(max-width:950px),(max-height:600px){
- .mute-overlay{font-size:clamp(12px,2svh,14px);line-height:1.25;padding-bottom:clamp(48px,50dvh - 255px,78px)}
+ .bio,.mute-overlay{font-size:clamp(12px,2svh,14px)}
+ .mute-overlay{line-height:1.25;padding-bottom:clamp(48px,50dvh - 255px,78px)}
  .mute-project dl{gap:3px 12px}
 }
 @media(max-width:600px){
