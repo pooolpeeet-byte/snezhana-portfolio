@@ -1,15 +1,14 @@
-// Год и хронометраж условные для макета. Сверить перед публикацией.
 const projects = [
- ['mute',0,2026,'00:52','@eireenindust'],
- ['placeat diis',1,2023,'12:30'],
- ['aspette',2,2026,'01:15'],
- ['aigel — life is comedy',3,2025,'03:42'],
- ['katisha like it',0,2025,'01:04','Smirnov Innokentiy'],
- ['мама',3,2024,'04:12'],
- ['mr sho',0,2025,'00:45'],
- ['bel suono',3,2024,'03:26'],
- ['магнит',0,2025,'00:30'],
- ['leroy',0,2024,'00:40']
+ ['mute',0,'eireen emlyn'],
+ ['placeat diis',1,'innokentiy smirnov'],
+ ['aspette',2,'sasha isakova & yegor meshkovoy'],
+ ['aigel — life is comedy',3,'alika yung'],
+ ['katishalikeit',0,'innokentiy smirnov'],
+ ['Nadi Ya - Мама',3,'alika yung'],
+ ['mr.sho',0,'innokentiy smirnov'],
+ ['bel suono',3,'liza prigozhina'],
+ ['магнит',0,'svetlana permyakova'],
+ ['leroy',0,'snezhana komissar']
 ]
 const telegram = 'https://t.me/Snezhana_Komissar'
 const external = (url,label)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
@@ -42,15 +41,14 @@ function home(name){
 // Кадр из тройки или отдельный стилл, вертикальный фокус в процентах.
 const covers = [[2,0],['cover',53],['cover',50],[0,13],[0,50],['cover',20],[0,33],[0,50],[1,40],[1,50]]
 const stillId=(i,frame)=>frame==='cover'?'cover'+i:'w'+(3*i+Number(frame))
-const director=i=>tr('director','режиссёр')+' '+(projects[i][4] || '—')
+const director=i=>tr('dir: ','режиссёр: ')+projects[i][2]
 function work(){
- return projects.map(([title,,year,duration],i)=>{
+ return projects.map(([title],i)=>{
   const [frame,focus]=covers[i]
   return `<a class="poster" style="--focus:${focus}%" href="#project/${i}/${frame}">
    ${image(stillId(i,frame),'')}
    <span class="credits">
-    <strong>${title}</strong><small>${director(i)}</small><small>${genre(i)}</small>
-    <small class="timing">${year}<br>${duration}</small>
+    <strong>${title}</strong><small>${genre(i)}</small><small>${director(i)}</small>
    </span>
   </a>`
  }).join('')
@@ -170,7 +168,7 @@ function render(){
  }
  else if(page==='project' && projects[i]){
  const n=frame===covers[i][0] || [0,1,2].includes(+frame)?frame:1
- main.innerHTML=`<section class="detail"><div class="line"><h2>${projects[i][0]} <small>${genre(i)} · ${projects[i][2]} · ${projects[i][3]}<br>${director(i)}</small></h2><a href="#work" aria-label="${tr('Close','Закрыть')}">×</a></div>${image(stillId(i,n),projects[i][0])}${strip(i)}</section>`
+ main.innerHTML=`<section class="detail"><div class="line"><h2>${projects[i][0]} <small>${genre(i)}<br>${director(i)}</small></h2><a href="#work" aria-label="${tr('Close','Закрыть')}">×</a></div>${image(stillId(i,n),projects[i][0])}${strip(i)}</section>`
  }else if(page==='photos')photoField(main)
  else if(page==='about'){
   main.innerHTML=`<section class="bio">
