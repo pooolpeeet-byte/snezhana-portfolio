@@ -27,14 +27,62 @@ function selectTab(id){
 }
 for(const button of document.querySelectorAll('nav button'))button.onclick=()=>selectTab(button.dataset.tab)
 selectTab('works')
+const languageButtons=document.querySelectorAll('[data-language]')
+for(const button of languageButtons)button.onclick=()=>{
+ document.body.dataset.editorLanguage=button.dataset.language
+ for(const option of languageButtons)option.setAttribute('aria-pressed',String(option===button))
+ for(const select of $('#list').querySelectorAll('.project-category'))refreshCategories(select)
+}
+function refreshCategories(select){
+ const selected=select.selectedIndex
+ const languageIndex=document.body.dataset.editorLanguage==='ru'?1:0
+ const options=categoryList(data.customCategories).map((names,index)=>{
+  const name=names[languageIndex]
+  const label=index<defaultCategories.length?name[0].toUpperCase()+name.slice(1):name
+  return element('option',label)
+ })
+ const add=element('option','+ Добавить категорию…')
+ add.value=''
+ select.replaceChildren(...options,add)
+ select.selectedIndex=selected
+}
+function addCategory(select,item){
+ const categoryDialog=$('#category-dialog')
+ const form=categoryDialog.querySelector('form')
+ form.reset()
+ form.onsubmit=event=>{
+  event.preventDefault()
+  if(event.submitter?.value==='cancel')return categoryDialog.close()
+  const ru=$('#category-ru').value.trim(), en=$('#category-en').value.trim()
+  if(!ru||!en)return (ru?$('#category-en'):$('#category-ru')).focus()
+  const categories=categoryList(data.customCategories)
+  const existing=categories.findIndex(([english,russian])=>
+   english.toLowerCase()===en.toLowerCase()&&russian.toLowerCase()===ru.toLowerCase())
+  if(existing>=0)item.genre=existing
+  else{
+   item.genre=categories.length
+   data.customCategories??=[]
+   data.customCategories.push([en,ru])
+   for(const category of $('#list').querySelectorAll('.project-category'))refreshCategories(category)
+  }
+  select.selectedIndex=item.genre
+  categoryDialog.close()
+  changed()
+ }
+ categoryDialog.showModal()
+}
 function field(parent,title,node){
  const label=element('label',title)
  label.append(node)
  parent.append(label)
  return node
 }
-function edit(parent,object,key,title,area=false){
+function edit(parent,object,key,title,area=false,language){
  const input=field(parent,title,element(area?'textarea':'input'))
+ if(language){
+  input.parentElement.dataset.textLanguage=language
+  input.lang=language
+ }
  const paragraphs=Array.isArray(object[key])
  input.value=paragraphs?object[key].join('\n\n'):object[key]||''
  input.oninput=()=>{
@@ -42,6 +90,54 @@ function edit(parent,object,key,title,area=false){
   changed()
  }
  return input
+}
+function editCredits(parent,item,key,language){
+ const group=element('fieldset')
+ group.dataset.textLanguage=language
+ group.append(element('legend','Титры'))
+ const ownRows=creditRows(item[key])
+ const inheritedRows=language==='ru'&&!ownRows.length?creditRows(item.credits):[]
+ const hint=language==='en'?'Если оставить пустыми, будут показаны автоматические титры.'
+  :inheritedRows.length?'Сейчас используются титры EN. Измени строки, чтобы сохранить отдельную версию RU.'
+  :'Если оставить пустыми, будут показаны титры EN.'
+ const help=element('p',hint)
+ group.append(help)
+ const list=element('div')
+ const add=element('button','+ Добавить строку')
+ add.type='button'
+ const save=()=>{
+  item[key]=[...list.children].map(row=>[...row.querySelectorAll('input')].map(input=>input.value.trim()))
+   .filter(([role,person])=>role||person)
+  if(language==='ru')help.textContent='Если оставить пустыми, будут показаны титры EN.'
+  changed()
+ }
+ const appendRow=([role,person]=['',''])=>{
+  const row=element('div')
+  row.className='credit-row'
+  const roleInput=field(row,'Роль',element('input'))
+  const personInput=field(row,'Имя',element('input'))
+  roleInput.lang=personInput.lang=language
+  roleInput.value=role
+  personInput.value=person
+  roleInput.oninput=personInput.oninput=save
+  const remove=element('button','Удалить')
+  remove.type='button'
+  remove.onclick=()=>{
+   row.remove()
+   save()
+   const next=list.querySelector('input')||add
+   next.focus()
+  }
+  row.append(remove)
+  list.append(row)
+  return roleInput
+ }
+ const rows=ownRows.length?ownRows:inheritedRows
+ if(rows.length)rows.forEach(appendRow)
+ else appendRow()
+ add.onclick=()=>appendRow().focus()
+ group.append(list,add)
+ parent.append(group)
 }
 function remember(blob){
  const id='upload-'+crypto.randomUUID()
@@ -78,6 +174,31 @@ function files(input,handler){
   finally{input.value='';input.disabled=false;processing--;refresh()}
  }
 }
+function mediaPicker(parent,label,currentId,accept,handler){
+ const input=element('input'), picker=element('button')
+ const fileStatus=element('span')
+ fileStatus.setAttribute('role','status')
+ const update=filename=>{
+  picker.textContent=(currentId()?'Заменить ':'Выбрать ')+label
+  fileStatus.textContent=filename?filename+' · готово к публикации':currentId()?'Файл опубликован':'Файл не добавлен'
+ }
+ input.hidden=true
+ picker.type='button'
+ picker.onclick=()=>input.click()
+ update()
+ const upload=element('div')
+ upload.className='media-upload'
+ upload.append(picker,fileStatus,input)
+ parent.append(upload)
+ files(input,async file=>{
+  picker.disabled=true
+  try{
+   await handler(file)
+   update(file.name)
+  }finally{picker.disabled=false}
+ })
+ input.accept=accept
+}
 function photo(parent,title,item,key,thumb){
  const img=element('img')
  img.alt=title
@@ -89,8 +210,7 @@ function photo(parent,title,item,key,thumb){
  }
  if(item[key])set(item[key])
  parent.append(img)
- const input=field(parent,title,element('input'))
- files(input,async file=>{
+ mediaPicker(parent,key==='cover'?'обложку':'портрет',()=>item[key],'image/*',async file=>{
   const id=await convert(file)
   discard(item[key])
   item[key]=id
@@ -106,23 +226,7 @@ function video(parent,item){
  player.playsInline=true
  if(item.video)player.src=pending.get(item.video)?.url||videoURL(item.video)
  parent.append(player)
- const input=element('input'), picker=element('button','Выбрать видео')
- const fileStatus=element('span')
- fileStatus.setAttribute('role','status')
- const updateFileStatus=()=>{
-  const file=pending.get(item.video)?.blob
-  fileStatus.textContent=file?file.name+' · готово к публикации':item.video?'Видео опубликовано':'Видео не добавлено'
-  picker.textContent=item.video?'Заменить видео':'Выбрать видео'
- }
- input.hidden=true
- picker.type='button'
- picker.onclick=()=>input.click()
- updateFileStatus()
- const upload=element('div')
- upload.className='video-upload'
- upload.append(picker,fileStatus,input)
- parent.append(upload,element('p','MP4 · H.264 · звук AAC'))
- files(input,async file=>{
+ mediaPicker(parent,'видео',()=>item.video,'video/mp4,.mp4',async file=>{
   if(!/\.mp4$/i.test(file.name)||!file.size||file.size>5*1024**3)throw Error('Выбери MP4 размером до 5 ГиБ.')
   const test=element('video')
   const url=URL.createObjectURL(file)
@@ -136,10 +240,9 @@ function video(parent,item){
   discard(item.video)
   item.video=remember(file)
   player.src=pending.get(item.video).url
-  updateFileStatus()
   changed()
  })
- input.accept='video/mp4,.mp4'
+ parent.append(element('p','MP4 · H.264 · звук AAC'))
 }
 function refreshOrderButtons(){
  const rows=[...$('#list').children]
@@ -211,9 +314,17 @@ function project(item){
  edit(box,item,'title','Название карточки').addEventListener('input',()=>title.textContent=item.title)
  edit(box,item,'director','Режиссёр')
  const genre=field(box,'Категория',element('select'))
- for(const name of ['Реклама','Короткий метр','Мода','Клип'])genre.append(element('option',name))
+ genre.className='project-category'
+ refreshCategories(genre)
  genre.selectedIndex=item.genre
- genre.onchange=()=>{item.genre=genre.selectedIndex;changed()}
+ genre.onchange=()=>{
+  if(genre.selectedIndex===genre.options.length-1){
+   genre.selectedIndex=item.genre
+   return addCategory(genre,item)
+  }
+  item.genre=genre.selectedIndex
+  changed()
+ }
  const coverPreview=photo(box,'Обложка',item,'cover',thumb)
  coverPreview.className='cover-preview'
  const focus=field(box,'Кадрирование обложки',element('input'))
@@ -234,11 +345,11 @@ function project(item){
  playerSection.append(element('summary','Плеер'))
  box.append(playerSection)
  video(playerSection,item)
- edit(playerSection,item,'playerTitle','Заголовок в плеере · по умолчанию название карточки')
- edit(playerSection,item,'playerTitleRu','Русский вариант заголовка')
+ edit(playerSection,item,'playerTitle','Заголовок в плеере · по умолчанию название карточки',false,'en')
+ edit(playerSection,item,'playerTitleRu','Заголовок в плеере · по умолчанию заголовок EN',false,'ru')
  edit(playerSection,item,'description','Подпись под заголовком')
- edit(playerSection,item,'credits','Титры · по одной строке «Роль — Имя». Оставь пустым для автоматических титров.',true)
- edit(playerSection,item,'creditsRu','Русский вариант титров',true)
+ editCredits(playerSection,item,'credits','en')
+ editCredits(playerSection,item,'creditsRu','ru')
  const remove=element('button','Удалить проект')
  remove.className='delete-project'
  remove.onclick=()=>{
@@ -289,7 +400,12 @@ function draw(){
  })
  const bio=$('#bio')
  bio.replaceChildren()
- for(const [key,label] of Object.entries({name:'Имя · EN',nameRu:'Имя · RU',subtitle:'Профессия · EN',subtitleRu:'Профессия · RU',en:'Биография · EN',ru:'Биография · RU',email:'Почта'}))edit(bio,data.about,key,label,key==='en'||key==='ru')
+ for(const [language,name,subtitle] of [['en','name','subtitle'],['ru','nameRu','subtitleRu']]){
+  edit(bio,data.about,name,'Имя',false,language)
+  edit(bio,data.about,subtitle,'Профессия',false,language)
+  edit(bio,data.about,language,'Биография',true,language)
+ }
+ edit(bio,data.about,'email','Почта')
  photo(bio,'Портрет',data.about,'portrait')
  $('main').hidden=false
 }

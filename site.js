@@ -1,4 +1,4 @@
-let {projects,photos,about,projectOrder} = portfolioContent
+let {projects,photos,about,projectOrder,customCategories} = portfolioContent
 const escapeHTML = value=>String(value).replace(/[&<>"']/g, char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char])
 const telegram = 'https://t.me/Snezhana_Komissar'
 const external = (url,label)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
@@ -7,7 +7,7 @@ let ru = false, scrollYWork = 0
 const $ = s=>document.querySelector(s)
 const tr = (en,r)=>ru?r:en
 const num = i=>String(i+1).padStart(2,'0')
-const genre = i=>tr(['commercial','short film','fashion','music video'],['реклама','короткий метр','мода','клип'])[projects[i].genre]
+const genre = id=>escapeHTML(tr(...categoryList(customCategories)[id]))
 const image = (id,alt)=>`<img src="${photoURL(id)}" alt="${alt}">`
 function trackLight(e){
  const x=Math.max(0,Math.min(e.offsetX,this.offsetWidth))+'px'
@@ -34,7 +34,7 @@ function work(){
   return `<a class="poster" style="--focus:${Number(focus)}%" href="${projectPath(i)}" data-page="project/${i}">
    ${image(cover,'')}
    <span class="credits">
-    <strong>${escapeHTML(title)}</strong><small>${genre(i)}</small><small>${director(i)}</small>
+    <strong>${escapeHTML(title)}</strong><small>${genre(projects[i].genre)}</small><small>${director(i)}</small>
    </span>
   </a>`
  }).join('')
@@ -43,11 +43,9 @@ function videoProject(i){
  const project=projects[i]
  const src=videoURL(project.video)
  const title=(ru && project.playerTitleRu)||project.playerTitle||project.title
- const lines=(ru && project.creditsRu)||project.credits
- const credits=lines ? lines.split('\n').filter(Boolean).map(line=>{
-  const [role,...person]=line.split(' — ')
-  return [role,person.join(' — ')]
- }) : [[tr('Director','режиссёр'),project.director],[tr('DOP','оператор-постановщик'),tr('Snezhana Komissar','Снежана Комиссар')]]
+ const russianCredits=ru?creditRows(project.creditsRu):[]
+ const rows=russianCredits.length?russianCredits:creditRows(project.credits)
+ const credits=rows.length?rows:[[tr('Director','режиссёр'),project.director],[tr('DOP','оператор-постановщик'),tr('Snezhana Komissar','Снежана Комиссар')]]
  return `<section class="mute-project" lang="${ru?'ru':'en'}">
   <video playsinline preload="metadata" aria-label="${escapeHTML(title)}" src="${src}"></video>
   <div class="mute-overlay">
@@ -313,7 +311,7 @@ async function startPortfolio(){
   const response=await fetch(catalogURL,{cache:'no-store',signal:AbortSignal.timeout(4000)})
   if(response.ok){
    const data=await response.json()
-   if(validCatalog(data))({projects,photos,about,projectOrder}=data)
+   if(validCatalog(data))({projects,photos,about,projectOrder,customCategories}=data)
   }
  }catch{ /* The embedded portfolio remains available offline. */ }
  readRoute()
