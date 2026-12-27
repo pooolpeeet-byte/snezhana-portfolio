@@ -140,6 +140,7 @@ function render(){
  document.title=name+' — '+tr('director of photography','оператор-постановщик')
  const [page,id]=location.hash.slice(1).split('/')
  const i=Number(id), active=page==='project'?'work':page
+ const hasPlayer=page==='project' && Boolean(projects[i])
  document.documentElement.lang=ru?'ru':'en'
  const links=['photography','work','about'].map((s,k)=>{
  const key=['photos','work','about'][k]
@@ -151,14 +152,14 @@ function render(){
   </svg></a>`:'')+links[1]
  const navigation=(active==='work'||active==='photos')?'':links[2]+
   `<button id="lang">${tr('ru','en')}</button>`
- $('footer').innerHTML=navigation+external(telegram,`<svg width="26" height="26" viewBox="0 0 24 24" role="img" aria-label="Telegram">
+ $('footer').innerHTML=hasPlayer?'':navigation+external(telegram,`<svg width="26" height="26" viewBox="0 0 24 24" role="img" aria-label="Telegram">
   <path fill="currentColor" d="M2 10.7 21 3q1.5-.6 1.1 1L18.6 21q-.2 1-1.3.3L11 16.5l-3 2.8.6-4.9L18 6.8 6.5 12.9 2 11.6q-1-.4 0-.9Z"/>
  </svg>`)
  const main=$('main')
  main.onpointerenter=null
  main.className=page==='work'?'mosaic':''
  if(page==='work')main.innerHTML=work()
- else if(page==='project' && projects[i]){
+ else if(hasPlayer){
   main.innerHTML=videoProject(i)
   const video=main.querySelector('video')
   setupControls(video.parentElement,video)

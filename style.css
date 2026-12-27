@@ -167,8 +167,7 @@ footer:has(a:only-child){
  pointer-events:none;filter:drop-shadow(0 1px 3px #000);
 }
 footer a:only-child{pointer-events:auto}
-body:has(.mute-project) footer{bottom:calc(44px + env(safe-area-inset-bottom));height:44px}
-body:has(.mute-project .playing) footer{visibility:hidden}
+footer:empty{display:none}
 .home-link{color:#fff;width:44px;place-items:center}
 body:has(.mosaic,.grid) header{
  position:fixed;width:100vw;height:10svh;background:none;pointer-events:none;
