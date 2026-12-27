@@ -145,14 +145,18 @@ function project(item){
  edit(box,item,'description','Подпись под заголовком')
  edit(box,item,'credits','Титры · по одной строке «Роль — Имя». Оставь пустым для автоматических титров.',true)
  edit(box,item,'creditsRu','Русский вариант титров',true)
- if(!item.video){
-  const cancel=element('button','Отменить добавление')
-  cancel.onclick=()=>{
-   data.projects.splice(data.projects.indexOf(item),1)
-   discard(item.cover);discard(item.video);box.remove();changed()
-  }
-  box.append(cancel)
+ const remove=element('button','Удалить проект')
+ remove.className='delete-project'
+ remove.onclick=()=>{
+  if(processing||busy)return status('Дождись завершения обработки файлов.')
+  if(!window.confirm('Удалить проект «'+(item.title||'Новый проект')+'» из портфолио? Это вступит в силу после публикации. Медиафайлы останутся в хранилище.'))return
+  const index=data.projects.indexOf(item)
+  if(index<0)return
+  // Preserve the slot: existing public project URLs and legacy links use the index.
+  data.projects[index]={deleted:true}
+  discard(item.cover);discard(item.video);box.remove();changed()
  }
+ box.append(remove)
  $('#list').append(box)
  return box
 }
@@ -174,7 +178,7 @@ function gallery(){
 }
 function draw(){
  $('#list').replaceChildren()
- data.projects.forEach(project)
+ data.projects.forEach(item=>{if(!item.deleted)project(item)})
  $('#add').onclick=()=>{
   const item={title:'',director:'',genre:0,focus:50,video:'',cover:''}
   data.projects.push(item)

@@ -29,7 +29,8 @@ function home(name){
 }
 const director=i=>tr('dir: ','режиссёр: ')+escapeHTML(projects[i].director)
 function work(){
- return projects.map(({title,cover,focus},i)=>{
+ return projects.map(({title,cover,focus,deleted},i)=>{
+  if(deleted)return ''
   return `<a class="poster" style="--focus:${Number(focus)}%" href="${projectPath(i)}" data-page="project/${i}">
    ${image(cover,'')}
    <span class="credits">
@@ -110,7 +111,7 @@ function render(){
  document.title=name+' — '+tr(about.subtitle,about.subtitleRu)
  const [page,id]=route.split('/')
  const i=Number(id), active=page==='project'?'work':page
- const hasPlayer=page==='project' && Boolean(projects[i])
+ const hasPlayer=page==='project' && Boolean(projects[i]&&!projects[i].deleted)
  document.documentElement.lang=ru?'ru':'en'
  const links=['photography','work','about | contact'].map((s,k)=>{
  const key=['photos','work','about'][k]
@@ -291,7 +292,7 @@ function readRoute(){
  const project=projectSlugs.indexOf(slug)
  const next=location.hash.slice(1)||(project>=0?'project/'+project:slug.replace('project-','project/'))
  const [page,id]=next.split('/')
- navigate(page==='project'&&projects[Number(id)]?'project/'+Number(id):
+ navigate(page==='project'?(projects[Number(id)]&&!projects[Number(id)].deleted?'project/'+Number(id):'work'):
   ['photos','work','about'].includes(page)?page:'')
 }
 document.onclick=e=>{
