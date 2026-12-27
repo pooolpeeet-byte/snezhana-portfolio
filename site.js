@@ -58,8 +58,11 @@ function work(){
 }
 function videoProject(i){
  const katisha=i===4
- const title=katisha?'for KATISHALIKEIT':'MUTE: CO-CRAFTED'
- const credits=katisha?[
+ const magnit=i===8
+ const src=magnit?'https://storage.yandexcloud.net/snezhana-portfolio-video/Magnit_mst_CC_v2.mp4':
+  `video/${katisha?'katisha':'mute'}.mp4`
+ const title=magnit?tr('MAGNIT','МАГНИТ'):katisha?'for KATISHALIKEIT':'MUTE: CO-CRAFTED'
+ const credits=magnit?[[tr('DOP','оператор-постановщик'),tr('Snezhana Komissar','Снежана Комиссар')]]:katisha?[
   ['Director','Smirnov Innokentiy'],
   ['DOP','Komissar Snezhana'],
   ['Executive producer','Aksenova Anastasiia'],
@@ -77,10 +80,10 @@ function videoProject(i){
   ['color','anton.veselovskii'],
   ['special thanks','tonyskorobogatov kinoarenda_msk']
  ]
- return `<section class="mute-project" lang="en">
-  <video playsinline preload="metadata" aria-label="${title}" src="video/${katisha?'katisha':'mute'}.mp4"></video>
+ return `<section class="mute-project" lang="${magnit&&ru?'ru':'en'}">
+  <video playsinline preload="metadata" aria-label="${title}" src="${src}"></video>
   <div class="mute-overlay">
-   <div><h1>${title}</h1>${katisha?'':'<p>mute.moscow starring mar4cut katya.shmo</p>'}</div>
+   <div><h1>${title}</h1>${i!==0?'':'<p>mute.moscow starring mar4cut katya.shmo</p>'}</div>
    <dl>${credits.map(([role,person])=>`<dt>${role}</dt><dd>${person}</dd>`).join('')}</dl>
   </div>
   <button class="mute-play" aria-label="Play"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3L29 16 7 29Z" fill="currentColor"/></svg></button>
@@ -155,7 +158,7 @@ function render(){
  main.onpointerenter=null
  main.className=page==='work'?'mosaic':''
  if(page==='work')main.innerHTML=work()
- else if(page==='project' && (i===0||i===4)){
+ else if(page==='project' && [0,4,8].includes(i)){
   main.innerHTML=videoProject(i)
   const video=main.querySelector('video')
   setupControls(video.parentElement,video)
