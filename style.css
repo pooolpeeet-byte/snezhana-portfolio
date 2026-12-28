@@ -229,7 +229,7 @@ body:has(.mute-project .playing) header{opacity:0;visibility:hidden;pointer-even
 .mute-project video{display:block;width:100%;height:100%;object-fit:contain}
 .mute-overlay{font-size:clamp(14px,1.1vw,18px)}
 .mute-overlay{
- position:absolute;inset:0;pointer-events:none;display:grid;grid-template-columns:minmax(0,38%);justify-content:start;align-content:space-between;row-gap:12px;
+ position:absolute;inset:0;pointer-events:none;display:grid;grid-template-columns:minmax(0,29.3vw);justify-content:end;align-content:space-between;row-gap:12px;
  text-align:left;overflow-wrap:anywhere;
  padding:max(56px,10svh) var(--pad) max(94px,12svh);background:linear-gradient(#0006,transparent 40%,#0007);
  line-height:1.4;transition:opacity .25s
@@ -240,13 +240,17 @@ body:has(.mute-project .playing) header{opacity:0;visibility:hidden;pointer-even
 .playing + .mute-overlay{opacity:0}
 .mute-project h1{font-size:clamp(21px,2vw,34px);font-weight:500;line-height:1.1;letter-spacing:-.045em}
 .mute-project p{margin:10px 0 0}
-.mute-project dl{align-self:flex-end;display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:4px clamp(8px,2vw,28px);margin:0}
+.mute-project dl{align-self:flex-end;display:grid;grid-template-columns:max-content 1fr;gap:4px 2vw;margin:0}
 .mute-project dt{color:#ddd}
 .mute-project dd{margin:0;overflow-wrap:anywhere}
 @media(max-width:950px),(max-height:600px){
  .mute-overlay{font-size:clamp(12px,2svh,14px)}
  .mute-overlay{line-height:1.25;padding-bottom:clamp(48px,50dvh - 255px,78px)}
  .mute-project dl{gap:3px 12px}
+}
+@media(max-width:950px),(hover:none) and (pointer:coarse){
+ .mute-overlay{grid-template-columns:minmax(0,38%);justify-content:start}
+ .mute-project dl{grid-template-columns:minmax(0,40%) minmax(0,1fr)}
 }
 @media(max-width:700px) and (orientation:portrait){
  .mute-overlay{grid-template-columns:minmax(0,1fr)}
