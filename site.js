@@ -75,7 +75,12 @@ function setupControls(player,video){
   clearTimeout(timer)
   timer=setTimeout(()=>bar.classList.remove('visible'),2000)
  }
- player.onpointermove=player.onpointerdown=bar.onkeydown=show
+ // Keep the first tap on Play until the browser delivers its click.
+ player.onpointermove=player.onpointerdown=()=>{
+  if(!video.paused&&!video.ended)show()
+ }
+ bar.onkeydown=show
+ video.addEventListener('playing',show)
  function update(range,value){
   range.value=value
   range.style.setProperty('--fill',100*value/(+range.max||100)+'%')
