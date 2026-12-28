@@ -173,6 +173,8 @@ body:has(.mosaic,.grid) footer{
  pointer-events:none;
 }
 body:has(.mosaic,.grid) footer a{pointer-events:auto;max-width:none}
+body:has(.mosaic) footer:has(#lang){display:grid;bottom:0;height:10svh}
+body:has(.mosaic) footer #lang{pointer-events:auto}
 body:has(.mosaic,.grid) footer a[target]{filter:drop-shadow(0 1px 3px #000)}
 footer a[data-page="about"]{color:#fff;display:flex;align-items:center;min-height:44px;-webkit-tap-highlight-color:transparent}
 footer a[data-page="about"][aria-current="page"]{color:var(--y)}
