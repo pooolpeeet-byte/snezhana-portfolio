@@ -190,7 +190,7 @@ function render(){
  $('header').innerHTML=links[0]+(page?`<a class="home-link" href="/" data-page="" aria-label="${tr('home','домой')}">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
    <path d="M3 10 12 2.5 21 10v11H3Z"/>
-  </svg></a>`:'')+links[1]
+  </svg></a>`:'')+links[1]+(page==='work'?'<button id="lang" aria-label="'+tr('Change language','Сменить язык')+'">'+tr('ru','en')+'</button>':'')
  const navigation=links[2]+((active==='work'||active==='photos')?'':
   `<button id="lang">${tr('ru','en')}</button>`)
  $('footer').innerHTML=hasPlayer?'':navigation+external(telegram,`<svg width="26" height="26" viewBox="0 0 24 24" role="img" aria-label="Telegram">
