@@ -668,6 +668,48 @@ function gallery(){
  })
  renderPhotoSelection()
 }
+function editAboutLinks(parent){
+ parent.append(element('h2','Ссылки'))
+ const list=element('div')
+ const add=element('button','+ Добавить ссылку')
+ add.type='button'
+ const save=()=>{
+  data.about.links=[...list.children].map(row=>{
+   const [label,labelRu,url]=[...row.querySelectorAll('input')].map(input=>input.value.trim())
+   return {label,labelRu,url}
+  }).filter(({label,labelRu,url})=>label||labelRu||url)
+  changed()
+ }
+ const appendRow=({label='',labelRu='',url=''}={})=>{
+  const row=element('div')
+  row.className='credit-row'
+  const labels=element('div')
+  row.append(labels)
+  const name=field(labels,'Название',element('input'))
+  const nameRu=field(labels,'Название на русском (необязательно)',element('input'))
+  const address=field(row,'Адрес ссылки',element('input'))
+  name.maxLength=nameRu.maxLength=80
+  address.type='url'
+  address.placeholder='https://'
+  name.value=label
+  nameRu.value=labelRu
+  address.value=url
+  name.oninput=nameRu.oninput=address.oninput=save
+  const remove=element('button','Удалить')
+  remove.type='button'
+  remove.onclick=()=>{
+   row.remove()
+   save()
+   ;(list.querySelector('input')||add).focus()
+  }
+  row.append(remove)
+  list.append(row)
+  return name
+ }
+ ;(data.about.links??defaultAboutLinks).forEach(appendRow)
+ add.onclick=()=>appendRow().focus()
+ parent.append(list,add)
+}
 function draw(){
  $('#list').replaceChildren()
  orderedProjectIds(data.projects,data.projectOrder).forEach(id=>project(data.projects[id]))
@@ -717,6 +759,7 @@ function draw(){
   edit(bio,data.about,language,'Биография',true,language)
  }
  edit(bio,data.about,'email','Почта')
+ editAboutLinks(bio)
  photo(bio,'Портрет',data.about,'portrait')
  sharePreview(bio,'about')
  $('main').hidden=false
@@ -805,6 +848,10 @@ $('#publish').onclick=()=>{
   invalid.closest('details').open=true
   invalid.focus()
   return status('Проверь адрес проекта')
+ }
+ if(data.about.links?.some(link=>!validAboutLink(link))){
+  selectTab('bio')
+  return status('У каждой ссылки должно быть название и полный адрес, начинающийся с https:// или http://.')
  }
  if(!validCatalog(data))return status('Проверь названия, режиссёров, обложки, видео, подписи кнопок, почту и обе версии текстов.')
  dialog.showModal()

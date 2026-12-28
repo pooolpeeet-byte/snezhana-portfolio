@@ -92,6 +92,17 @@ function sharePageHTML(data,key){
 </body></html>`
 }
 const defaultHomeTeaser = 'showreel-v2-fhd'
+const defaultAboutLinks = [
+ {label:'vimeo',url:'https://vimeo.com/yourcj'},
+ {label:'instagram',url:'https://www.instagram.com/yourcj/'},
+ {label:'kinopoisk',labelRu:'кинопоиск',url:'https://www.kinopoisk.ru/name/6828968/'}
+]
+function validAboutLink(link){
+ if(typeof link?.label!=='string'||!link.label.trim()||link.label.length>80||
+  (link.labelRu!==undefined&&(typeof link.labelRu!=='string'||link.labelRu.length>80))||
+  typeof link.url!=='string'||!/^https?:\/\//i.test(link.url))return false
+ try{return Boolean(new URL(link.url).hostname)}catch{return false}
+}
 const defaultHomeNav = {
  en:{photos:'photography',work:'work',about:'about | contact'},
  ru:{photos:'фото',work:'работы',about:'обо мне | контакты'}
@@ -147,6 +158,7 @@ function validCatalog(data) {
    (p.poster===undefined || file(p.poster)) && validCredits(p.credits) && validCredits(p.creditsRu))) &&
   Array.isArray(data.photos) && data.photos.length>0 && data.photos.every(file) &&
   file(data.about?.portrait) && ['ru','en'].every(k=>Array.isArray(data.about[k]) && data.about[k].length && data.about[k].every(text)) &&
+  (data.about.links===undefined || (Array.isArray(data.about.links) && data.about.links.every(validAboutLink))) &&
   ['name','nameRu','subtitle','subtitleRu','email'].every(k=>text(data.about[k])) &&
   /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(data.about.email)
 }
