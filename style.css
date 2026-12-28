@@ -170,10 +170,11 @@ footer a[target]:is(:hover,:focus-visible) svg{color:var(--y)}
 body:has(.mosaic,.grid) footer{
  left:0;
  position:fixed;right:0;bottom:env(safe-area-inset-bottom);display:flex;
- pointer-events:none;filter:drop-shadow(0 1px 3px #000);
+ pointer-events:none;
 }
 body:has(.mosaic,.grid) footer a{pointer-events:auto;max-width:none}
-footer a[data-page="about"]{display:flex;align-items:center;min-height:44px;-webkit-tap-highlight-color:transparent}
+body:has(.mosaic,.grid) footer a[target]{filter:drop-shadow(0 1px 3px #000)}
+footer a[data-page="about"]{color:#fff;display:flex;align-items:center;min-height:44px;-webkit-tap-highlight-color:transparent}
 @media(max-width:420px){
  footer a[data-page="about"]{font-size:clamp(11px,3vw,12px);letter-spacing:0;max-width:none}
 }

@@ -373,6 +373,48 @@ function saveProjectOrder(){
  changed()
 }
 let draggedProject
+function checkProjectAddresses(){
+ let invalid
+ for(const field of $('#list').querySelectorAll('input.project-slug')){
+  const id=Number(field.closest('[data-project-id]').dataset.projectId)
+  const error=slugError(data.projects,id)
+  const preview=field.nextElementSibling
+  field.setAttribute('aria-invalid',String(Boolean(error)))
+  preview.classList.toggle('error',Boolean(error))
+  preview.textContent=error||siteOrigin+projectPathFor(data.projects[id],id).slice(1)
+  if(error&&!invalid)invalid=field
+ }
+ return invalid
+}
+function editProjectAddress(box,item,index){
+ const input=field(box,'Адрес проекта',element('input'))
+ const preview=element('span',siteOrigin+projectPathFor(item,index).slice(1))
+ preview.id='project-url-'+index
+ preview.className='project-url'
+ input.parentElement.append(preview)
+ input.className='project-slug'
+ input.setAttribute('aria-describedby',preview.id)
+ input.maxLength=80
+ input.spellcheck=false
+ input.autocapitalize='none'
+ input.placeholder=projectSlugs[index]||'new-film'
+ input.value=item.slug||''
+ const published=item.slug
+ const aliases=item.aliases||[]
+ input.oninput=()=>{
+  const slug=input.value.trim().toLowerCase()
+  if(slug)item.slug=slug
+  else delete item.slug
+  const previous=new Set(aliases)
+  if(published)previous.add(published)
+  previous.delete(slug)
+  if(previous.size)item.aliases=[...previous]
+  else delete item.aliases
+  checkProjectAddresses()
+  changed()
+ }
+ input.onblur=()=>{input.value=item.slug||''}
+}
 function project(item){
  const box=element('details'), summary=element('summary'), thumb=element('img'), title=element('span',item.title||'Новый проект')
  const handle=element('span','⠿')
@@ -409,7 +451,8 @@ function project(item){
  }
  summary.append(handle,thumb,title)
  box.append(summary)
- box.dataset.projectId=data.projects.indexOf(item)
+ const index=data.projects.indexOf(item)
+ box.dataset.projectId=index
  const controls=element('div')
  controls.className='project-order'
  for(const [delta,label] of [[-1,'↑ Выше'],[1,'↓ Ниже']]){
@@ -428,6 +471,7 @@ function project(item){
  }
  box.append(controls)
  edit(box,item,'title','Название карточки').addEventListener('input',()=>title.textContent=item.title)
+ editProjectAddress(box,item,index)
  edit(box,item,'director','Режиссёр')
  const genre=field(box,'Категория',element('select'))
  genre.className='project-category'
@@ -466,7 +510,6 @@ function project(item){
  edit(playerSection,item,'description','Подпись под заголовком')
  editCredits(playerSection,item,'credits','en')
  editCredits(playerSection,item,'creditsRu','ru')
- const index=data.projects.indexOf(item)
  const remove=element('button','Удалить проект')
  remove.className='delete-project'
  remove.onclick=()=>{
@@ -481,7 +524,7 @@ function project(item){
   if(data.sharePreviews)data.sharePreviews=data.sharePreviews.filter(value=>value!==key)
   if(data.sharePages)data.sharePages=data.sharePages.filter(value=>value!==key)
   if(data.shareText)delete data.shareText[key]
-  box.remove();refreshOrderButtons();changed()
+  box.remove();refreshOrderButtons();checkProjectAddresses();changed()
  }
  box.append(remove)
  sharePreview(box,'project-'+index)
@@ -750,6 +793,13 @@ async function publish(client){
  status('Опубликовано')
 }
 $('#publish').onclick=()=>{
+ const invalid=checkProjectAddresses()
+ if(invalid){
+  selectTab('works')
+  invalid.closest('details').open=true
+  invalid.focus()
+  return status('Проверь адрес проекта')
+ }
  if(!validCatalog(data))return status('Проверь названия, режиссёров, обложки, видео, подписи кнопок, почту и обе версии текстов.')
  dialog.showModal()
 }

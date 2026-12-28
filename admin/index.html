@@ -4,23 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: https://storage.yandexcloud.net; media-src blob: https://storage.yandexcloud.net; connect-src https://storage.yandexcloud.net; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: https://storage.yandexcloud.net; media-src blob: https://storage.yandexcloud.net; connect-src https://storage.yandexcloud.net; base-uri 'none'; form-action 'none'">
 <title>Редактор · Снежана Комиссар</title>
-<link rel="stylesheet" href="editor.css?v=20261228-home-teaser">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@300..700&amp;display=swap">
+<link rel="stylesheet" href="editor.css?v=20261228-portfolio">
 <script defer src="../content.js"></script>
-<script defer src="../catalog.js?v=20261228-direct"></script>
-<script type="module" src="editor.js?v=20261228-direct"></script>
+<script defer src="../catalog.js?v=20261228-slugs"></script>
+<script type="module" src="editor.js?v=20261228-slugs"></script>
 </head>
 <body data-editor-language="ru">
 <header><strong>СНЕЖАНА КОМИССАР</strong><a href="../" target="_blank" rel="noopener">Открыть сайт ↗</a></header>
-<h1>Портфолио</h1>
-<p id="source" role="status">Загружаю материалы…</p>
-<nav><button data-tab="home">Главная</button><button data-tab="works">Работы</button><button data-tab="gallery">Фото</button><button data-tab="bio">Обо мне</button></nav>
+<div class="page-title"><h1>Портфолио</h1>
+<p id="source" role="status">Загружаю материалы…</p></div>
+<div class="toolbar"><nav><button data-tab="home">Главная</button><button data-tab="works">Работы</button><button data-tab="gallery">Фото</button><button data-tab="bio">Обо мне</button></nav>
 <div class="editor-languages" role="group" aria-label="Язык редактируемого текста">
  <span>Язык текста</span>
  <button type="button" data-language="ru" aria-pressed="true">RU</button>
  <button type="button" data-language="en" aria-pressed="false">EN</button>
-</div>
+</div></div>
 <main hidden>
 <section id="home" hidden></section>
 <section id="works"><button id="add">+ Добавить проект</button><div id="list"></div><div id="work-preview"></div></section>

@@ -26,6 +26,33 @@ const projectFirstFrames = new Map([
 const projectPosterURL = ({video,poster}) => poster?photoURL(poster):
  projectFirstFrames.has(video)?'previews/first-frame-'+projectFirstFrames.get(video)+'.webp':''
 const siteOrigin = 'https://snezhanakomissar.pro/'
+const projectSlugs='mute placeat aspette aigel katisha mama mr-sho bel-suono magnit leroy'.split(' ')
+const shortProjectPages=[11,13,14,15,16]
+function defaultProjectPath(id){
+ if(projectSlugs[id])return '/'+projectSlugs[id]+'/'
+ return shortProjectPages.includes(id)?'/project-'+id+'/':'/#project/'+id
+}
+function projectPathFor(item,id){
+ return item.slug?'/#/'+item.slug:defaultProjectPath(id)
+}
+function slugError(projects,id){
+ const item=projects[id]
+ if(!item||item.deleted)return ''
+ const aliases=item.aliases??[]
+ if(!Array.isArray(aliases))return 'Проверь прежние адреса'
+ for(const slug of [item.slug,...aliases]){
+  if(slug===undefined)continue
+  if(typeof slug!=='string'||slug.length>80||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))
+   return 'Используй латинские буквы, цифры и одиночные дефисы'
+  if(['home','work','about','photos','admin'].includes(slug)||/^project-[0-9]+$/.test(slug))
+   return 'Этот адрес зарезервирован'
+  const original=projectSlugs.indexOf(slug)
+  if((original>=0&&original!==id)||projects.some((p,i)=>i!==id&&
+   (p?.slug===slug||(Array.isArray(p?.aliases)&&p.aliases.includes(slug)))))
+   return 'Этот адрес уже занят другим проектом'
+ }
+ return ''
+}
 const sharePageURL = key => bucketURL+'portfolio/share-'+key+'.html'
 const shareSections = {home:'Снежана Комиссар',work:'Работы',photos:'Фотографии',about:'Обо мне и контакты'}
 function shareCard(data,key){
@@ -114,7 +141,7 @@ function validCatalog(data) {
   (data.projectOrder===undefined || (Array.isArray(data.projectOrder) &&
    data.projectOrder.every(id=>Number.isInteger(id) && id>=0 && id<data.projects.length) &&
    new Set(data.projectOrder).size===data.projectOrder.length)) &&
-  data.projects.every(p=>p && (p.deleted===true ? Object.keys(p).length===1 : text(p.title) && text(p.director) && file(p.video) && file(p.cover) &&
+  data.projects.every((p,id)=>p && !slugError(data.projects,id) && (p.deleted===true ? Object.keys(p).length===1 : text(p.title) && text(p.director) && file(p.video) && file(p.cover) &&
    Number.isInteger(p.genre) && p.genre>=0 && p.genre<defaultCategories.length+(data.customCategories?.length||0) && Number.isFinite(p.focus) && p.focus>=0 && p.focus<=100 &&
    ['playerTitle','playerTitleRu','description'].every(k=>p[k]===undefined || typeof p[k]==='string') &&
    (p.poster===undefined || file(p.poster)) && validCredits(p.credits) && validCredits(p.creditsRu))) &&

@@ -343,11 +343,16 @@ function photoField(main){
  }
  grid.onpointercancel=()=>drag=null
 }
-const projectSlugs='mute placeat aspette aigel katisha mama mr-sho bel-suono magnit leroy'.split(' ')
-const shortProjectPages=[11,13,14,15,16]
-const projectPath=i=>projectSlugs[i]?'/'+projectSlugs[i]+'/':shortProjectPages.includes(i)?'/project-'+i+'/':'/#project/'+i
-const projectLink=i=>projectPath(i).startsWith('/#')&&sharePages?.includes('project-'+i)?sharePageURL('project-'+i):projectPath(i)
+const projectPath=i=>projectPathFor(projects[i],i)
+const projectLink=i=>projectPath(i).startsWith('/#project/')&&sharePages?.includes('project-'+i)?sharePageURL('project-'+i):projectPath(i)
 let route=null
+function updateAddress(push=false){
+ if(location.protocol==='file:')return
+ const path=route.startsWith('project/')?projectPath(Number(route.split('/')[1])):route?'/'+route+'/':'/'
+ const url=new URL(path,location.href)
+ url.search=location.search
+ history[push?'pushState':'replaceState'](null,'',url)
+}
 function navigate(next,push=false){
  const previous=route
  pendingProject=false
@@ -355,14 +360,18 @@ function navigate(next,push=false){
  if(previous?.startsWith('project/'))document.querySelector('.mute-project video')?.pause()
  window.dispatchEvent(new Event('pagechange'))
  route=next
- const path=route.startsWith('project/')?projectPath(Number(route.split('/')[1])):route?'/'+route+'/':'/'
- if(location.protocol!=='file:')history[push?'pushState':'replaceState'](null,'',path.includes('#')?path:path+location.search)
+ updateAddress(push)
  render()
  scrollTo(0,previous?.startsWith('project/')&&route==='work'?scrollYWork:0)
  if(push)refreshCatalog()
 }
 function requestedRoute(){
  const slug=location.pathname.split('/')[1].replace(/\.html$/,'')
+ if(location.hash.startsWith('#/')){
+  const name=location.hash.slice(2).replace(/\/$/,'')
+  const id=projects.findIndex(item=>!item.deleted&&(item.slug===name||item.aliases?.includes(name)))
+  return 'project/'+id
+ }
  const project=projectSlugs.indexOf(slug)
  const next=location.hash.slice(1)||(project>=0?'project/'+project:slug.replace('project-','project/'))
  const [page,id]=next.split('/')
@@ -422,6 +431,7 @@ function applyCatalog(text){
   if(!project||project.deleted)navigate('work')
   else if(previousProject.video!==project.video)navigate(route)
   else {
+   if(previousProject.slug!==project.slug)updateAddress()
    // Update credits without resetting playback or gestures.
    $('.mute-overlay').outerHTML=projectOverlay(project)
    const video=$('.mute-project video')
@@ -452,7 +462,8 @@ async function refreshCatalog(request){
 }
 
 window.onpopstate=()=>{
- readRoute()
+ // A newly published hash link may be missing from the current tab's catalog.
+ readRoute(false,true)
  refreshCatalog()
 }
 window.addEventListener('storage',event=>{
