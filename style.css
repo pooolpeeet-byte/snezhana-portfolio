@@ -59,6 +59,8 @@ body:has(.bio) main{flex:1;display:grid;align-items:center;padding:5svh 0 11svh}
 }
 @media(max-width:600px){
  body:has(.bio) main{padding:6svh 0}
+ .bio{grid-template-columns:minmax(0,1fr);gap:60px}
+ .bio img{width:min(304px,72%);justify-self:start}
  .profiles{margin-top:1.5em;padding:1em}
 }
 @media(max-width:700px){
@@ -150,7 +152,10 @@ body:has(.bio) main #lang{position:fixed;z-index:3}
  .cinema p{top:calc(50% + 8vw);right:4px;font-size:13px}
  body:has(.cinema) header{pointer-events:none}
  body:has(.cinema) header a{pointer-events:auto}
- body:has(.bio) .home-link{transform:translateX(-44px)}
+ header,body:has(.cinema) footer{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+ header .home-link,body:has(.cinema) footer #lang{grid-column:2}
+ body:has(.cinema) footer{display:grid}
+ body:has(.cinema) footer a:first-child{max-width:100%;overflow-wrap:anywhere}
  main #lang{left:50%;top:5svh;transform:translate(-50%,-50%);text-align:center;z-index:3}
 }
 
@@ -178,6 +183,9 @@ body:has(.mosaic,.grid) header{
  position:fixed;width:100vw;height:10svh;background:none;pointer-events:none;
 }
 body:has(.mosaic,.grid) header a{pointer-events:auto}
+@media(max-width:850px){
+ body:has(.mosaic,.grid) header{width:100%}
+}
 body:has(.grid) header{background:linear-gradient(#0008,transparent)}
 .mosaic{display:grid;grid-template-columns:repeat(12,1fr);background:#000}
 .poster{position:relative;overflow:hidden;grid-column:span 4;height:17.5vw;min-width:0}
@@ -217,11 +225,12 @@ body:has(.grid) header{background:linear-gradient(#0008,transparent)}
 
 body:has(.mute-project) header{position:absolute;width:100%;background:none;transition:opacity .25s,visibility .25s}
 body:has(.mute-project .playing) header{opacity:0;visibility:hidden;pointer-events:none}
-.mute-project{position:relative;margin:0;height:100dvh;background:#000}
+.mute-project{position:relative;margin:0;height:100dvh;background:#000;touch-action:pan-y pinch-zoom}
 .mute-project video{display:block;width:100%;height:100%;object-fit:contain}
 .mute-overlay{font-size:clamp(14px,1.1vw,18px)}
 .mute-overlay{
- position:absolute;inset:0;pointer-events:none;display:grid;grid-template-columns:fit-content(100%);justify-content:end;align-content:space-between;
+ position:absolute;inset:0;pointer-events:none;display:grid;grid-template-columns:minmax(0,38%);justify-content:start;align-content:space-between;row-gap:12px;
+ text-align:left;overflow-wrap:anywhere;
  padding:max(56px,10svh) var(--pad) max(94px,12svh);background:linear-gradient(#0006,transparent 40%,#0007);
  line-height:1.4;transition:opacity .25s
 }
@@ -232,7 +241,7 @@ body:has(.mute-project .playing) header{opacity:0;visibility:hidden;pointer-even
 .playing + .mute-overlay{opacity:0}
 .mute-project h1{font-size:clamp(21px,2vw,34px);font-weight:500;line-height:1.1;letter-spacing:-.045em}
 .mute-project p{margin:10px 0 0}
-.mute-project dl{align-self:flex-end;display:grid;grid-template-columns:max-content 1fr;gap:4px 2vw;margin:0}
+.mute-project dl{align-self:flex-end;display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:4px clamp(8px,2vw,28px);margin:0}
 .mute-project dt{color:#ddd}
 .mute-project dd{margin:0;overflow-wrap:anywhere}
 @media(max-width:950px),(max-height:600px){
@@ -240,14 +249,14 @@ body:has(.mute-project .playing) header{opacity:0;visibility:hidden;pointer-even
  .mute-overlay{line-height:1.25;padding-bottom:clamp(48px,50dvh - 255px,78px)}
  .mute-project dl{gap:3px 12px}
 }
-@media(max-width:600px){
- .mute-project dl{width:100%;grid-template-columns:40% 1fr}
+@media(max-width:700px) and (orientation:portrait){
+ .mute-overlay{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-height:540px){
- .mute-overlay{grid-template-columns:40vw;line-height:1.12;padding-block:52px 44px}
+ .mute-overlay{line-height:1.12;padding-block:52px 44px}
  .mute-project h1{font-size:17px}
  .mute-project p{margin-top:4px}
- .mute-project dl{gap:1px 8px;grid-template-columns:40% 1fr}
+ .mute-project dl{gap:1px 8px}
 }
 .mute-controls{
  position:absolute;inset:auto 0 0;display:flex;align-items:center;padding:0 var(--pad) env(safe-area-inset-bottom);
@@ -259,7 +268,7 @@ body:has(.mute-project .playing) header{opacity:0;visibility:hidden;pointer-even
 .sound[aria-label="Mute"] .cross,.sound[aria-label="Unmute"] .waves{display:none}
 .expand:fullscreen svg,.mute-project:fullscreen .expand svg{transform:rotate(180deg)}
 .mute-controls input{
- appearance:none;min-width:0;height:44px;margin:0;cursor:pointer;color:white;
+ appearance:none;touch-action:none;min-width:0;height:44px;margin:0;cursor:pointer;color:white;
  background:linear-gradient(to right,currentColor var(--fill,0%),#fff6 var(--fill,0%)) center/100% 2px no-repeat
 }
 .mute-controls .seek{flex:1}

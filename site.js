@@ -108,6 +108,39 @@ function setupControls(player,video){
   show()
  }
 }
+function setupProjectPlayback(player,video,id){
+ const play=player.querySelector('.mute-play')
+ let start, suppressClick=false
+ const sync=()=>{
+  const playing=!video.paused&&!video.ended
+  video.classList.toggle('playing',playing)
+  play.setAttribute('aria-label',playing?'Pause':'Play')
+ }
+ player.onclick=event=>{
+  if(event.target.closest('.mute-controls')||(suppressClick&&event.detail))return
+  if(!video.paused&&!video.ended)video.pause()
+  else if(event.target.closest('.mute-play'))video.play().catch(sync)
+ }
+ player.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary||event.button!==0)return
+  suppressClick=false
+  start=event.target.closest('.mute-controls')?null:{id:event.pointerId,x:event.clientX,y:event.clientY}
+ })
+ player.addEventListener('pointercancel',event=>{
+  if(start?.id===event.pointerId)start=null
+ })
+ player.addEventListener('pointerup',event=>{
+  if(start?.id!==event.pointerId)return
+  const dx=event.clientX-start.x,dy=event.clientY-start.y
+  start=null
+  if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.25)return
+  suppressClick=true
+  const order=orderedProjectIds(projects,projectOrder)
+  const next=order[order.indexOf(id)+(dx<0?1:-1)]
+  if(next!==undefined)navigate('project/'+next,true)
+ })
+ video.onplay=video.onpause=video.onended=sync
+}
 function render(){
  const name=tr(about.name,about.nameRu)
  document.title=name+' — '+tr(about.subtitle,about.subtitleRu)
@@ -136,12 +169,7 @@ function render(){
   main.innerHTML=videoProject(i)
   const video=main.querySelector('video')
   setupControls(video.parentElement,video)
-  const play=main.querySelector('.mute-play')
-  play.onclick=()=>video.paused?video.play():video.pause()
-  video.onplay=video.onpause=video.onended=()=>{
-   video.classList.toggle('playing',!video.paused)
-   play.setAttribute('aria-label',video.paused?'Play':'Pause')
-  }
+  setupProjectPlayback(video.parentElement,video,i)
  }else if(page==='photos')photoField(main)
  else if(page==='about'){
   main.innerHTML=`<section class="bio">
@@ -284,6 +312,7 @@ let route=''
 function navigate(next,push=false){
  const previous=route
  if(previous==='work')scrollYWork=window.scrollY
+ if(previous.startsWith('project/'))document.querySelector('.mute-project video')?.pause()
  window.dispatchEvent(new Event('pagechange'))
  route=next
  const path=route.startsWith('project/')?projectPath(Number(route.split('/')[1])):route?'/'+route+'/':'/'
