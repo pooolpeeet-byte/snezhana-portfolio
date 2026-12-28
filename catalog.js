@@ -158,6 +158,8 @@ function validCatalog(data) {
    (p.poster===undefined || file(p.poster)) && validCredits(p.credits) && validCredits(p.creditsRu))) &&
   Array.isArray(data.photos) && data.photos.length>0 && data.photos.every(file) &&
   file(data.about?.portrait) && ['ru','en'].every(k=>Array.isArray(data.about[k]) && data.about[k].length && data.about[k].every(text)) &&
+  ['linksTitle','linksTitleRu'].every(key=>data.about[key]===undefined ||
+   (typeof data.about[key]==='string' && data.about[key].length<=80)) &&
   (data.about.links===undefined || (Array.isArray(data.about.links) && data.about.links.every(validAboutLink))) &&
   ['name','nameRu','subtitle','subtitleRu','email'].every(k=>text(data.about[k])) &&
   /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(data.about.email)

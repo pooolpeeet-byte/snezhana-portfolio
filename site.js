@@ -205,12 +205,13 @@ function render(){
   setupProjectPlayback(video.parentElement,video,i)
  }else if(page==='photos')photoField(main)
  else if(page==='about'){
+  const linksTitle=tr(about.linksTitle,about.linksTitleRu)?.trim()||name
   const links=(about.links??defaultAboutLinks).map(({label,labelRu,url})=>
    external(escapeHTML(url),escapeHTML(tr(label,labelRu?.trim()||label)))).join('')
   main.innerHTML=`<section class="bio">
    ${mobileImage(about.portrait,`<img src="${photoURL(about.portrait)}" width="1200" height="1200" alt="${tr('Snezhana Komissar with a film camera','Снежана Комиссар с плёночной камерой')}">`)}
    <div>${about[ru?'ru':'en'].map(paragraph=>`<p>${escapeHTML(paragraph)}</p>`).join('')}
-    <nav class="profiles"><span class="profile-frame" aria-hidden="true"></span><strong>${escapeHTML(name)}</strong>${links}<a href="mailto:${escapeHTML(about.email)}">${escapeHTML(about.email)}</a></nav>
+    <nav class="profiles"><span class="profile-frame" aria-hidden="true"></span><strong>${escapeHTML(linksTitle)}</strong>${links}<a href="mailto:${escapeHTML(about.email)}">${escapeHTML(about.email)}</a></nav>
    </div>
   </section>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">

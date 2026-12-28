@@ -670,6 +670,11 @@ function gallery(){
 }
 function editAboutLinks(parent){
  parent.append(element('h2','Ссылки'))
+ for(const [language,key,name] of [['en','linksTitle','name'],['ru','linksTitleRu','nameRu']]){
+  const title=edit(parent,data.about,key,'Заголовок над ссылками',false,language)
+  title.placeholder=data.about[name]
+  title.maxLength=80
+ }
  const list=element('div')
  const add=element('button','+ Добавить ссылку')
  add.type='button'
