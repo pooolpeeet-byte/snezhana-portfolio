@@ -480,8 +480,21 @@ function project(item){
   }
   controls.append(button)
  }
+ const visibility=element('button')
+ visibility.type='button'
+ const updateVisibility=()=>{
+  visibility.textContent=item.hidden?'Показать на сайте':'Скрыть с сайта'
+  title.textContent=(item.title||'Новый проект')+(item.hidden?' · скрыт':'')
+ }
+ visibility.onclick=()=>{
+  item.hidden=!item.hidden
+  updateVisibility()
+  changed()
+ }
+ updateVisibility()
+ controls.append(visibility)
  box.append(controls)
- edit(box,item,'title','Название карточки').addEventListener('input',()=>title.textContent=item.title)
+ edit(box,item,'title','Название карточки').addEventListener('input',updateVisibility)
  editProjectAddress(box,item,index)
  edit(box,item,'director','Режиссёр')
  const genre=field(box,'Категория',element('select'))

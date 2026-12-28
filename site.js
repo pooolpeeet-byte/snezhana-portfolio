@@ -1,3 +1,5 @@
+const isVisibleProject = project => Boolean(project && !project.deleted && !project.hidden)
+const visibleProjectIds = () => orderedProjectIds(projects,projectOrder).filter(id=>isVisibleProject(projects[id]))
 let {projects,photos,about,projectOrder,customCategories,homeNav,sharePages,homeTeaser} = portfolioContent
 const escapeHTML = value=>String(value).replace(/[&<>"']/g, char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char])
 const telegram = 'https://t.me/Snezhana_Komissar'
@@ -56,7 +58,7 @@ function home(name){
 }
 const director=i=>tr('dir: ','режиссёр: ')+escapeHTML(projects[i].director)
 function work(){
- return orderedProjectIds(projects,projectOrder).map((i,index)=>{
+ return visibleProjectIds().map((i,index)=>{
   const {title,cover,focus}=projects[i]
   return `<a class="poster" style="--focus:${Number(focus)}%" href="${projectLink(i)}" data-page="project/${i}">
    ${image(cover,'',index<3?'eager':'lazy')}
@@ -168,7 +170,7 @@ function setupProjectPlayback(player,video,id){
   start=null
   if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.25)return
   suppressClick=true
-  const order=orderedProjectIds(projects,projectOrder)
+  const order=visibleProjectIds()
   const next=order[order.indexOf(id)+(dx<0?1:-1)]
   if(next!==undefined)navigate('project/'+next,true)
  })
@@ -179,7 +181,7 @@ function render(){
  document.title=name+' — '+tr(about.subtitle,about.subtitleRu)
  const [page,id]=route.split('/')
  const i=Number(id), active=page==='project'?'work':page
- const hasPlayer=page==='project' && Boolean(projects[i]&&!projects[i].deleted)
+ const hasPlayer=page==='project' && isVisibleProject(projects[i])
  document.documentElement.lang=ru?'ru':'en'
  const language=ru?'ru':'en'
  const labels=(page?null:homeNav?.[language])||defaultHomeNav[language]
@@ -385,7 +387,7 @@ function readRoute(waitForProject=false,offline=false){
  const next=requestedRoute()
  if(next.startsWith('project/')){
   const project=projects[Number(next.split('/')[1])]
-  if(!project||project.deleted){
+  if(!isVisibleProject(project)){
    if(waitForProject)return
    if(offline){
     // Retain a deep link missing from the offline copy until the next successful fetch.
@@ -431,7 +433,7 @@ function applyCatalog(text){
  else if(previousProject){
   const id=Number(route.split('/')[1])
   const project=projects[id]
-  if(!project||project.deleted)navigate('work')
+  if(!isVisibleProject(project))navigate('work')
   else if(previousProject.video!==project.video)navigate(route)
   else {
    if(previousProject.slug!==project.slug)updateAddress()
