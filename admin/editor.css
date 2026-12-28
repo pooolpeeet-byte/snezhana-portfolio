@@ -128,3 +128,5 @@ fieldset[data-text-language] p{margin:0 0 8px}
 .share-card-text p{margin:0;white-space:pre-wrap}
 .share-card img{width:100%;aspect-ratio:16/9;object-fit:cover}
 .share-preview textarea{min-height:80px}
+
+[hidden]{display:none!important}

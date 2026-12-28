@@ -1,4 +1,53 @@
-import {AwsClient} from './aws4fetch.js'
+const AUTH_URL='https://functions.yandexcloud.net/d4es6f8g8ekns50apvsr'
+const SESSION_KEY='portfolio-editor-session-v2'
+let token, authenticated=false, loaded=false
+try{token=sessionStorage.getItem(SESSION_KEY)}catch{}
+async function api(action,fields={}){
+ const response=await fetch(AUTH_URL,{method:'POST',headers:{'Content-Type':'application/json',...(token?{'X-Portfolio-Session':token}:{})},body:JSON.stringify({action,...fields}),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)})
+ const result=await response.json()
+ if(!response.ok){
+  if(response.status===401 && action!=='login')showLogin('Сессия истекла. Войди снова, черновик сохранён.')
+  throw Error(result.error||'Ошибка авторизации.')
+ }
+ return result
+}
+function showLogin(message=''){
+ token=null; authenticated=false;clearSession()
+ $('#loginform').hidden=false;$('#logout').hidden=true
+ $('main').hidden=true;$('.toolbar').hidden=true;$('footer').hidden=true
+ $('#source').textContent='Авторизуйся для работы с портфолио'
+ $('#loginstatus').textContent=message
+ if(typeof refresh==='function')refresh()
+}
+async function showEditor(){
+ authenticated=true
+ $('#loginform').hidden=true;$('#logout').hidden=false
+ $('.toolbar').hidden=false;$('footer').hidden=false
+ if(!loaded){
+  try{
+   const latest=await current();data=latest.data;version=latest.version
+   $('#source').textContent=version?'Текущая версия сайта':'Первая публикация · материалы сайта'
+  }catch{
+   data=structuredClone(portfolioContent)
+   $('#source').textContent='Пробный режим. Нет связи с хранилищем.'
+  }
+  loaded=true;draw()
+ }else{
+  $('main').hidden=false;$('#source').textContent='Редактор авторизован'
+ }
+ refresh()
+}
+const signedClient={async fetch(url,options){
+ const target=new URL(url)
+ if(!target.href.startsWith(bucketURL)||options.method!=='PUT')throw Error('Недопустимый адрес записи.')
+ const size=typeof options.body==='string'?new TextEncoder().encode(options.body).length:options.body.size
+ const signed=await api('sign',{key:target.href.slice(bucketURL.length),size})
+ const putURL=new URL(signed.url)
+ if(putURL.origin!==target.origin||putURL.pathname!==target.pathname)throw Error('Неверный адрес загрузки.')
+ return fetch(putURL.href,{method:'PUT',body:options.body,headers:signed.headers,credentials:'omit',cache:'no-store'})
+}}
+
+function clearSession(){try{sessionStorage.removeItem(SESSION_KEY)}catch{}}
 
 const $=selector=>document.querySelector(selector)
 const status=message=>$('#status').textContent=message
@@ -11,7 +60,7 @@ function element(tag,text){
  return node
 }
 function refresh(){
- $('#publish').disabled=!dirty || busy || processing>0 || version===undefined
+ $('#publish').disabled=!authenticated || !dirty || busy || processing>0 || version===undefined
 }
 function changed(){
  dirty=true
@@ -933,26 +982,32 @@ $('#publish').onclick=()=>{
  dialog.showModal()
 }
 $('#cancel').onclick=()=>dialog.close()
-dialog.onclose=()=>{$('#secret').value='';$('#key').value=''}
 $('#confirm').onclick=async()=>{
- const accessKeyId=$('#key').value.trim(), secretAccessKey=$('#secret').value.trim()
- if(!accessKeyId||!secretAccessKey)return alert('Введи обе части ключа.')
- const client=new AwsClient({accessKeyId,secretAccessKey,region:'ru-central1',service:'s3',retries:1})
  dialog.close()
- busy=true
- $('main').inert=true
- refresh()
- try{await publish(client)}
- catch(e){status(e.message==='Failed to fetch'?'Ошибка сети или CORS. Проверь сайт перед повтором.':e.message)}
+ busy=true;$('main').inert=true;refresh()
+ try{await publish(signedClient)}
+ catch(e){status(e.message==='Failed to fetch'?'Ошибка сети. Проверь сайт перед повтором.':e.message)}
  finally{busy=false;$('main').inert=false;refresh()}
 }
-try{
- const latest=await current()
- data=latest.data
- version=latest.version
- $('#source').textContent=version?'Текущая версия сайта':'Первая публикация · материалы сайта'
-}catch{
- data=structuredClone(portfolioContent)
- $('#source').textContent='Пробный режим. Нет связи с хранилищем. Изменения видны только в этой вкладке и исчезнут после её закрытия.'
+$('#loginform').onsubmit=async event=>{
+ event.preventDefault()
+ const username=$('#username').value,password=$('#password').value
+ $('#password').value='';$('#login').disabled=true
+ $('#loginstatus').textContent='Входим…'
+ try{
+  const result=await api('login',{username,password})
+  token=result.token
+  try{sessionStorage.setItem(SESSION_KEY,token)}catch{}
+  await showEditor()
+ }catch(e){showLogin((e.name==='TimeoutError'||e.message==='Failed to fetch')?'Нет связи с сервером входа.':e.message)}
+ finally{$('#login').disabled=false}
 }
-draw()
+$('#logout').onclick=()=>{
+ if(busy)return
+ if(dirty&&!window.confirm('Выйти и сбросить неопубликованные изменения?'))return
+ dirty=false;showLogin();location.reload()
+}
+if(token){
+ try{await api('session');await showEditor()}
+ catch{showLogin('Войди для продолжения.')}
+}else showLogin()

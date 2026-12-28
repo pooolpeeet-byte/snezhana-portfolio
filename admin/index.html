@@ -4,20 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: https://storage.yandexcloud.net; media-src 'self' blob: https://storage.yandexcloud.net; connect-src https://storage.yandexcloud.net; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: https://storage.yandexcloud.net; media-src 'self' blob: https://storage.yandexcloud.net; connect-src https://storage.yandexcloud.net https://functions.yandexcloud.net; base-uri 'none'; form-action 'none'">
 <title>Редактор · Снежана Комиссар</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@300..700&amp;display=swap">
-<link rel="stylesheet" href="editor.css?v=20261228-portfolio">
+<link rel="stylesheet" href="editor.css?v=20261228-auth">
 <script defer src="../content.js"></script>
 <script defer src="../catalog.js?v=20261228-wide-preview"></script>
-<script type="module" src="editor.js?v=20261228-link-language-fix"></script>
+<script type="module" src="editor.js?v=20261228-auth"></script>
 </head>
 <body data-editor-language="ru">
-<header><strong>СНЕЖАНА КОМИССАР</strong><a href="../" target="_blank" rel="noopener">Открыть сайт ↗</a></header>
+<header><strong>СНЕЖАНА КОМИССАР</strong><a href="../" target="_blank" rel="noopener">Открыть сайт ↗</a><button type="button" id="logout" hidden>Выйти</button></header>
 <div class="page-title"><h1>Портфолио</h1>
 <p id="source" role="status">Загружаю материалы…</p></div>
-<div class="toolbar"><nav><button data-tab="home">Главная</button><button data-tab="works">Работы</button><button data-tab="gallery">Фото</button><button data-tab="bio">Обо мне</button></nav>
+<form id="loginform"><h2>Вход в редактор</h2><label>Логин<input name="username" id="username" autocomplete="username" required></label><label>Пароль<input name="password" id="password" type="password" autocomplete="current-password" required></label><button id="login" type="submit">Войти</button><p id="loginstatus" role="status"></p></form>
+<div class="toolbar" hidden><nav><button data-tab="home">Главная</button><button data-tab="works">Работы</button><button data-tab="gallery">Фото</button><button data-tab="bio">Обо мне</button></nav>
 <div class="editor-languages" role="group" aria-label="Язык редактируемого текста">
  <span>Язык текста</span>
  <button type="button" data-language="ru" aria-pressed="true">RU</button>
@@ -38,13 +39,10 @@
 </section>
 <section id="bio" hidden></section>
 </main>
-<footer><span id="status" role="status"></span><button id="publish" disabled>Опубликовать</button></footer>
+<footer hidden><span id="status" role="status"></span><button id="publish" disabled>Опубликовать</button></footer>
 <dialog>
 <h2>Публикация</h2>
 <p>Новые файлы станут доступны по прямым ссылкам. После загрузки обновится сайт. Оставь вкладку открытой до завершения.</p>
-<label>Идентификатор ключа<input id="key" autocomplete="off"></label>
-<label>Секретный ключ<input id="secret" type="password" autocomplete="off"></label>
-<p>Используй отдельный ключ для портфолио. Редактор хранит его только на время публикации.</p>
 <div class="dialog-actions"><button id="cancel">Отмена</button><button id="confirm">Опубликовать на сайте</button></div>
 </dialog>
 <dialog id="category-dialog" aria-labelledby="category-title">
