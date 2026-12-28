@@ -739,6 +739,7 @@ async function publish(client){
  const response=await client.fetch(catalogURL,{method:'PUT',body,headers:{'Content-Type':'application/json','Cache-Control':'no-cache'}})
  if(!response.ok)throw Error('Ошибка публикации ('+response.status+'). Проверь права ключа.')
  if((await current()).version!==body)throw Error('Не удалось подтвердить публикацию. Проверь сайт.')
+ saveCatalog(body)
  version=body
  data.sharePreviews=publishedData.sharePreviews
  data.sharePages=shareKeys

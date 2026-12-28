@@ -1,5 +1,16 @@
 const bucketURL = 'https://storage.yandexcloud.net/snezhanakomissar-video/'
 const catalogURL = bucketURL + 'portfolio/content.json'
+const catalogCacheKey = 'portfolio:catalog:v1'
+function saveCatalog(text){
+ try{localStorage.setItem(catalogCacheKey,text)}catch{ /* Storage can be disabled. */ }
+}
+async function fetchCatalog(){
+ try{
+  const response=await fetch(catalogURL,{cache:'no-store',signal:AbortSignal.timeout(10000)})
+  if(response.ok)return await response.text()
+ }catch{ /* Keep the last working catalog during network outages. */ }
+}
+const firstCatalog=document.currentScript?.hasAttribute('data-site')?fetchCatalog():null
 const photoURL = id => (id.startsWith('upload-') ? bucketURL+'portfolio/' : 'images/') + encodeURIComponent(id)+'.webp'
 const videoURL = id => bucketURL + (id.startsWith('upload-') ? 'portfolio/' : '') + encodeURIComponent(id)+'.mp4'
 const sharePreviewURL = key => bucketURL+'portfolio/preview-'+key+'.jpg'

@@ -2,7 +2,7 @@ let {projects,photos,about,projectOrder,customCategories,homeNav,sharePages,home
 const escapeHTML = value=>String(value).replace(/[&<>"']/g, char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char])
 const telegram = 'https://t.me/Snezhana_Komissar'
 const external = (url,label)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
-const cover = document.querySelector('.cinema')
+let cover = document.querySelector('.cinema')
 let ru = false, scrollYWork = 0
 const $ = s=>document.querySelector(s)
 const tr = (en,r)=>ru?r:en
@@ -35,17 +35,23 @@ function trackLight(e){
  this.style.setProperty('--echo-y',y)
 }
 function home(name){
+ if(!cover){
+  cover=document.createElement('section')
+  cover.className='cinema'
+  cover.innerHTML=`<video autoplay muted loop playsinline aria-hidden="true"></video>
+   <a href="/work/" data-page="work"><h1></h1><p></p></a>`
+ }
  const video=cover.querySelector('video')
  const title=cover.querySelector('h1')
  const label=document.createElement('span')
  label.textContent=title.dataset.name=name
  title.replaceChildren(label)
  cover.querySelector('p').textContent=tr(about.subtitle,about.subtitleRu)
- if(!video.src){
-  if(homeTeaser?.poster)video.poster=photoURL(homeTeaser.poster)
-  const teaser=homeTeaser?.video??defaultHomeTeaser
-  video.src=teaser===defaultHomeTeaser?'video/showreel-web.mp4?v=2':videoURL(teaser)
- }
+ const teaser=homeTeaser?.video??defaultHomeTeaser
+ const src=teaser===defaultHomeTeaser?'video/showreel-web.mp4?v=2':videoURL(teaser)
+ const poster=homeTeaser?.poster?photoURL(homeTeaser.poster):'images/home-teaser-first-frame.webp'
+ if(video.getAttribute('poster')!==poster)video.poster=poster
+ if(video.getAttribute('src')!==src)video.src=src
  return cover
 }
 const director=i=>tr('dir: ','режиссёр: ')+escapeHTML(projects[i].director)
@@ -60,20 +66,24 @@ function work(){
   </a>`
  }).join('')
 }
+const playerTitle=project=>(ru && project.playerTitleRu)||project.playerTitle||project.title
+function projectOverlay(project){
+ const title=playerTitle(project)
+ const russianCredits=ru?creditRows(project.creditsRu):[]
+ const rows=russianCredits.length?russianCredits:creditRows(project.credits)
+ const credits=rows.length?rows:[[tr('Director','режиссёр'),project.director],[tr('DOP','оператор-постановщик'),tr('Snezhana Komissar','Снежана Комиссар')]]
+ return `<div class="mute-overlay">
+   <div><h1>${escapeHTML(title)}</h1>${project.description?`<p>${escapeHTML(project.description)}</p>`:''}</div>
+   <dl>${credits.map(([role,person])=>`<dt>${escapeHTML(role)}</dt><dd>${escapeHTML(person)}</dd>`).join('')}</dl>
+  </div>`
+}
 function videoProject(i){
  const project=projects[i]
  const src=videoURL(project.video)
  const poster=projectPosterURL(project)
- const title=(ru && project.playerTitleRu)||project.playerTitle||project.title
- const russianCredits=ru?creditRows(project.creditsRu):[]
- const rows=russianCredits.length?russianCredits:creditRows(project.credits)
- const credits=rows.length?rows:[[tr('Director','режиссёр'),project.director],[tr('DOP','оператор-постановщик'),tr('Snezhana Komissar','Снежана Комиссар')]]
  return `<section class="mute-project" lang="${ru?'ru':'en'}">
-  <video playsinline preload="metadata" aria-label="${escapeHTML(title)}" src="${src}"${poster?' poster="'+poster+'"':''}></video>
-  <div class="mute-overlay">
-   <div><h1>${escapeHTML(title)}</h1>${project.description?`<p>${escapeHTML(project.description)}</p>`:''}</div>
-   <dl>${credits.map(([role,person])=>`<dt>${escapeHTML(role)}</dt><dd>${escapeHTML(person)}</dd>`).join('')}</dl>
-  </div>
+  <video playsinline preload="metadata" aria-label="${escapeHTML(playerTitle(project))}" src="${src}"${poster?' poster="'+poster+'"':''}></video>
+  ${projectOverlay(project)}
   <button class="mute-play" aria-label="Play"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3L29 16 7 29Z" fill="currentColor"/></svg></button>
   <div class="mute-controls">
    <input type="range" class="seek" aria-label="Seek" value="0" step="0.01" disabled>
@@ -222,7 +232,7 @@ function render(){
    trackLight.call(profiles.firstElementChild,{offsetX:e.clientX-box.left,offsetY:e.clientY-box.top})
   }
  }
- else if(cover.isConnected)home(name)
+ else if(cover?.isConnected)home(name)
  else {
   main.replaceChildren(home(name))
   cover.querySelector("video").play().catch(()=>{})
@@ -337,25 +347,44 @@ const projectSlugs='mute placeat aspette aigel katisha mama mr-sho bel-suono mag
 const shortProjectPages=[11,13,14,15,16]
 const projectPath=i=>projectSlugs[i]?'/'+projectSlugs[i]+'/':shortProjectPages.includes(i)?'/project-'+i+'/':'/#project/'+i
 const projectLink=i=>projectPath(i).startsWith('/#')&&sharePages?.includes('project-'+i)?sharePageURL('project-'+i):projectPath(i)
-let route=''
+let route=null
 function navigate(next,push=false){
  const previous=route
+ pendingProject=false
  if(previous==='work')scrollYWork=window.scrollY
- if(previous.startsWith('project/'))document.querySelector('.mute-project video')?.pause()
+ if(previous?.startsWith('project/'))document.querySelector('.mute-project video')?.pause()
  window.dispatchEvent(new Event('pagechange'))
  route=next
  const path=route.startsWith('project/')?projectPath(Number(route.split('/')[1])):route?'/'+route+'/':'/'
  if(location.protocol!=='file:')history[push?'pushState':'replaceState'](null,'',path.includes('#')?path:path+location.search)
  render()
- scrollTo(0,previous.startsWith('project/')&&route==='work'?scrollYWork:0)
+ scrollTo(0,previous?.startsWith('project/')&&route==='work'?scrollYWork:0)
+ if(push)refreshCatalog()
 }
-function readRoute(){
+function requestedRoute(){
  const slug=location.pathname.split('/')[1].replace(/\.html$/,'')
  const project=projectSlugs.indexOf(slug)
  const next=location.hash.slice(1)||(project>=0?'project/'+project:slug.replace('project-','project/'))
  const [page,id]=next.split('/')
- navigate(page==='project'?(projects[Number(id)]&&!projects[Number(id)].deleted?'project/'+Number(id):'work'):
-  ['photos','work','about'].includes(page)?page:'')
+ if(page==='project')return 'project/'+Number(id)
+ return ['photos','work','about'].includes(page)?page:''
+}
+function readRoute(waitForProject=false,offline=false){
+ const next=requestedRoute()
+ if(next.startsWith('project/')){
+  const project=projects[Number(next.split('/')[1])]
+  if(!project||project.deleted){
+   if(waitForProject)return
+   if(offline){
+    // Retain a deep link missing from the offline copy until the next successful fetch.
+    pendingProject=true
+    route='work'
+    render()
+   }else navigate('work')
+   return
+  }
+ }
+ navigate(next)
 }
 document.onclick=e=>{
  const link=e.target.closest('a[data-page]')
@@ -366,18 +395,89 @@ document.onclick=e=>{
  if(e.target.closest('#lang')){ru=!ru;render()}
 }
 document.onkeydown=e=>{
- if(e.key==='Escape'&&route.startsWith('project/'))navigate('work',true)
+ if(e.key==='Escape'&&route?.startsWith('project/'))navigate('work',true)
 }
 history.scrollRestoration='manual'
-window.onpopstate=readRoute
-async function startPortfolio(){
+let catalogVersion
+let refreshPending=false
+let revision=0
+let pendingProject=false
+
+function applyCatalog(text){
+ if(!text||text===catalogVersion)return false
+ let data
  try{
-  const response=await fetch(catalogURL,{cache:'no-store',signal:AbortSignal.timeout(4000)})
-  if(response.ok){
-   const data=await response.json()
-   if(validCatalog(data))({projects,photos,about,projectOrder,customCategories,homeNav,sharePages,homeTeaser}=data)
+  data=JSON.parse(text)
+  if(!validCatalog(data))return false
+ }catch{return false}
+ const previousPhotos=photos
+ const previousProject=route?.startsWith('project/')?projects[route.split('/')[1]]:null
+ catalogVersion=text
+ ;({projects,photos,about,projectOrder,customCategories,homeNav,sharePages,homeTeaser}=data)
+ if(route===null)return true
+ if(pendingProject)readRoute()
+ else if(previousProject){
+  const id=Number(route.split('/')[1])
+  const project=projects[id]
+  if(!project||project.deleted)navigate('work')
+  else if(previousProject.video!==project.video)navigate(route)
+  else {
+   // Update credits without resetting playback or gestures.
+   $('.mute-overlay').outerHTML=projectOverlay(project)
+   const video=$('.mute-project video')
+   video.setAttribute('aria-label',playerTitle(project))
+   const poster=projectPosterURL(project)
+   if(poster)video.poster=poster
+   else video.removeAttribute('poster')
   }
- }catch{ /* The embedded portfolio remains available offline. */ }
- readRoute()
+ }else if(route==='photos'){
+  if(JSON.stringify(previousPhotos)!==JSON.stringify(photos)){
+   window.dispatchEvent(new Event('pagechange'))
+   render()
+  }
+ }else render()
+ return true
 }
-startPortfolio()
+
+async function refreshCatalog(request){
+ if(refreshPending)return
+ refreshPending=true
+ const started=revision
+ const text=await (request||fetchCatalog())
+ refreshPending=false
+ if(started!==revision)return
+ if(applyCatalog(text))saveCatalog(text)
+ if(route===null)readRoute(false,!text||text!==catalogVersion)
+ else if(pendingProject&&text&&text===catalogVersion)readRoute()
+}
+
+window.onpopstate=()=>{
+ readRoute()
+ refreshCatalog()
+}
+window.addEventListener('storage',event=>{
+ if(event.key!==catalogCacheKey||!event.newValue)return
+ if(applyCatalog(event.newValue)){
+  revision++
+  if(route===null)readRoute()
+ }
+})
+window.addEventListener('online',()=>refreshCatalog())
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)refreshCatalog()
+})
+window.addEventListener('pageshow',event=>{
+ if(event.persisted)refreshCatalog()
+})
+setInterval(()=>{
+ if(!document.hidden)refreshCatalog()
+},60000)
+
+let cachedCatalog
+try{cachedCatalog=localStorage.getItem(catalogCacheKey)}catch{ /* Storage can be disabled. */ }
+if(applyCatalog(cachedCatalog))readRoute(true)
+// Keep the request running on slow connections, especially for new project IDs.
+if(route===null)setTimeout(()=>{
+ if(route===null)readRoute(true)
+},4000)
+refreshCatalog(firstCatalog)
