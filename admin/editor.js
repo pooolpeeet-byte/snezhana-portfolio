@@ -317,15 +317,23 @@ function sharePreview(parent,key){
  }
  parent.append(group)
 }
-function video(parent,item,label='видео'){
+function video(container,item,isTeaser=false){
+ const parent=element('details')
+ parent.className='player-section'
+ parent.open=true
+ parent.append(element('summary','Плеер'))
+ container.append(parent)
+ const label=isTeaser?'тизер':'видео'
+ const defaultTeaser=isTeaser&&item.video===defaultHomeTeaser
  const player=element('video')
  player.controls=true
  player.preload='none'
  player.playsInline=true
- const existingPoster=item.poster?editorPhotoURL(item.poster):
-  projectPosterURL(item)?'../'+projectPosterURL(item):''
+ const poster=defaultTeaser?'images/home-teaser-first-frame.webp':projectPosterURL(item)
+ const existingPoster=item.poster?editorPhotoURL(item.poster):poster?'../'+poster:''
  if(existingPoster)player.poster=existingPoster
- if(item.video)player.src=pending.get(item.video)?.url||videoURL(item.video)
+ if(defaultTeaser)player.src='../video/showreel-web.mp4?v=2'
+ else if(item.video)player.src=pending.get(item.video)?.url||videoURL(item.video)
  parent.append(player)
  mediaPicker(parent,label,()=>item.video,'video/mp4,.mp4',async file=>{
   if(!/\.mp4$/i.test(file.name)||!file.size||file.size>5*1024**3)throw Error('Выбери MP4 размером до 5 ГиБ.')
@@ -358,7 +366,10 @@ function video(parent,item,label='видео'){
   player.src=pending.get(item.video).url
   changed()
  })
- parent.append(element('p','MP4 · H.264 · звук AAC'))
+ const bitrate=isTeaser?'3,5–4':'6–8'
+ const audio=isTeaser?'без звука':'звук AAC'
+ parent.append(element('p',`MP4 · H.264 · ${audio} · Рекомендуемый битрейт для Full HD — ${bitrate} Мбит/с`))
+ return parent
 }
 function refreshOrderButtons(){
  const rows=[...$('#list').children]
@@ -499,12 +510,7 @@ function project(item){
   previewCrop()
   changed()
  }
- const playerSection=element('details')
- playerSection.className='player-section'
- playerSection.open=true
- playerSection.append(element('summary','Плеер'))
- box.append(playerSection)
- video(playerSection,item)
+ const playerSection=video(box,item)
  edit(playerSection,item,'playerTitle','Заголовок в плеере · по умолчанию название карточки',false,'en')
  edit(playerSection,item,'playerTitleRu','Заголовок в плеере · по умолчанию заголовок EN',false,'ru')
  edit(playerSection,item,'description','Подпись под заголовком')
@@ -696,7 +702,7 @@ function draw(){
  }
  home.append(element('h2','Тизер'))
  data.homeTeaser??={video:defaultHomeTeaser}
- video(home,data.homeTeaser,'тизер')
+ video(home,data.homeTeaser,true)
  sharePreview(home,'home')
  for(const [id,key] of [['work-preview','work'],['photos-preview','photos']]){
   const block=$('#'+id)
