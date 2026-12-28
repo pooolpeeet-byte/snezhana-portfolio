@@ -27,7 +27,7 @@ function home(name){
  if(!video.src){
   if(homeTeaser?.poster)video.poster=photoURL(homeTeaser.poster)
   const teaser=homeTeaser?.video??defaultHomeTeaser
-  video.src=teaser===defaultHomeTeaser?'video/showreel-web.mp4':videoURL(teaser)
+  video.src=teaser===defaultHomeTeaser?'video/showreel-web.mp4?v=2':videoURL(teaser)
  }
  return cover
 }
