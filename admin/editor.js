@@ -749,13 +749,18 @@ function editAboutLinks(parent){
   }).filter(({label,labelRu,url})=>label||labelRu||url)
   changed()
  }
+ const activeName='[data-text-language=+document.body.dataset.editorLanguage+] input'
  const appendRow=({label='',labelRu='',url=''}={})=>{
   const row=element('div')
   row.className='credit-row'
   const labels=element('div')
   row.append(labels)
   const name=field(labels,'Название',element('input'))
-  const nameRu=field(labels,'Название на русском (необязательно)',element('input'))
+  const nameRu=field(labels,'Название',element('input'))
+  name.parentElement.dataset.textLanguage='en'
+  nameRu.parentElement.dataset.textLanguage='ru'
+  name.lang='en'
+  nameRu.lang='ru'
   const address=field(row,'Адрес ссылки',element('input'))
   name.maxLength=nameRu.maxLength=80
   address.type='url'
@@ -763,17 +768,19 @@ function editAboutLinks(parent){
   name.value=label
   nameRu.value=labelRu
   address.value=url
-  name.oninput=nameRu.oninput=address.oninput=save
+  nameRu.placeholder=label
+  name.oninput=()=>{nameRu.placeholder=name.value.trim();save()}
+  nameRu.oninput=address.oninput=save
   const remove=element('button','Удалить')
   remove.type='button'
   remove.onclick=()=>{
    row.remove()
    save()
-   ;(list.querySelector('input')||add).focus()
+   ;(list.querySelector(activeName())||add).focus()
   }
   row.append(remove)
   list.append(row)
-  return name
+  return row.querySelector(activeName())
  }
  ;(data.about.links??defaultAboutLinks).forEach(appendRow)
  add.onclick=()=>appendRow().focus()
@@ -920,7 +927,7 @@ $('#publish').onclick=()=>{
  }
  if(data.about.links?.some(link=>!validAboutLink(link))){
   selectTab('bio')
-  return status('У каждой ссылки должно быть название и полный адрес, начинающийся с https:// или http://.')
+  return status('У каждой ссылки должно быть название во вкладке EN и полный адрес, начинающийся с https:// или http://.')
  }
  if(!validCatalog(data))return status('Проверь названия, режиссёров, обложки, видео, подписи кнопок, почту и обе версии текстов.')
  dialog.showModal()
