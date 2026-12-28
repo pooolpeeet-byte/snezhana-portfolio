@@ -204,7 +204,7 @@ function render(){
   main.replaceChildren(home(name))
   cover.querySelector("video").play().catch(()=>{})
  }
- document.querySelectorAll('header a:not(.home-link),footer a,#lang,.profiles a,.profiles strong,.bio p,.cinema h1,.cinema p').forEach(el=>{
+ document.querySelectorAll('header a:not(.home-link),footer a:not([data-page="about"]),#lang,.profiles a,.profiles strong,.bio p,.cinema h1,.cinema p').forEach(el=>{
   el.classList.add('text-light')
   el.onpointermove=el.onpointerleave=trackLight
  })
