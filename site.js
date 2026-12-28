@@ -8,7 +8,7 @@ const $ = s=>document.querySelector(s)
 const tr = (en,r)=>ru?r:en
 const num = i=>String(i+1).padStart(2,'0')
 const genre = id=>escapeHTML(tr(...categoryList(customCategories)[id]))
-const image = (id,alt)=>`<img src="${photoURL(id)}" alt="${alt}">`
+const image = (id,alt,loading)=>`<img src="${photoURL(id)}" alt="${alt}" loading="${loading}" decoding="async">`
 function trackLight(e){
  const x=Math.max(0,Math.min(e.offsetX,this.offsetWidth))+'px'
  const y=Math.max(0,Math.min(e.offsetY,this.offsetHeight))+'px'
@@ -26,16 +26,17 @@ function home(name){
  cover.querySelector('p').textContent=tr(about.subtitle,about.subtitleRu)
  if(!video.src){
   if(homeTeaser?.poster)video.poster=photoURL(homeTeaser.poster)
-  video.src=videoURL(homeTeaser?.video??defaultHomeTeaser)
+  const teaser=homeTeaser?.video??defaultHomeTeaser
+  video.src=teaser===defaultHomeTeaser?'video/showreel-web.mp4':videoURL(teaser)
  }
  return cover
 }
 const director=i=>tr('dir: ','режиссёр: ')+escapeHTML(projects[i].director)
 function work(){
- return orderedProjectIds(projects,projectOrder).map(i=>{
+ return orderedProjectIds(projects,projectOrder).map((i,index)=>{
   const {title,cover,focus}=projects[i]
   return `<a class="poster" style="--focus:${Number(focus)}%" href="${projectLink(i)}" data-page="project/${i}">
-   ${image(cover,'')}
+   ${image(cover,'',index<3?'eager':'lazy')}
    <span class="credits">
     <strong>${escapeHTML(title)}</strong><small>${genre(projects[i].genre)}</small><small>${director(i)}</small>
    </span>
@@ -234,7 +235,7 @@ function photoField(main){
    const id=photos[index]
    if(tile.dataset.photo!==String(id)){
     tile.dataset.photo=id
-    tile.innerHTML=image(id,tr('photograph ','фотография ')+num(index))
+    tile.innerHTML=image(id,tr('photograph ','фотография ')+num(index),'lazy')
    }
    tile.style.transform='translate3d('+Math.round(col*size-x)+'px,'+Math.round(row*size-top)+'px,0)'
   })
