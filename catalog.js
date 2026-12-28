@@ -59,7 +59,7 @@ function shareCard(data,key){
  const id=key.startsWith('project-')?Number(key.slice(8)):null
  const project=id===null?null:data.projects[id]
  const custom=data.shareText?.[key]
- const stockKey=key==='home'?'about':key
+ const stockKey=key==='home'?'home-wide':key
  const image=data.sharePreviews?.includes(key)?sharePreviewURL(key)
   :project&&id>=portfolioContent.projects.length
    ?(project.cover?new URL(photoURL(project.cover),siteOrigin).href:siteOrigin+'previews/work.jpg')
