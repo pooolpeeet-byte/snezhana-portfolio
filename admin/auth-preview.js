@@ -3,7 +3,7 @@ const SESSION_KEY='portfolio-editor-session-v2'
 let token, authenticated=false, loaded=false
 try{token=sessionStorage.getItem(SESSION_KEY)}catch{}
 async function api(action,fields={}){
- const response=await fetch(AUTH_URL,{method:'POST',headers:{'Content-Type':'application/json',...(token?{'X-Portfolio-Session':token}:{})},body:JSON.stringify({action,...fields}),cache:'no-store',credentials:'omit'})
+ const response=await fetch(AUTH_URL,{method:'POST',headers:{'Content-Type':'application/json',...(token?{'X-Portfolio-Session':token}:{})},body:JSON.stringify({action,...fields}),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)})
  const result=await response.json()
  if(!response.ok){
   if(response.status===401 && action!=='login')showLogin('Сессия истекла. Войди снова, черновик сохранён.')
@@ -999,7 +999,7 @@ $('#loginform').onsubmit=async event=>{
   token=result.token
   try{sessionStorage.setItem(SESSION_KEY,token)}catch{}
   await showEditor()
- }catch(e){showLogin(e.message==='Failed to fetch'?'Нет связи с сервером входа.':e.message)}
+ }catch(e){showLogin((e.name==='TimeoutError'||e.message==='Failed to fetch')?'Нет связи с сервером входа.':e.message)}
  finally{$('#login').disabled=false}
 }
 $('#logout').onclick=()=>{
