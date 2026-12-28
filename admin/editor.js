@@ -151,7 +151,7 @@ function discard(id){
   pending.delete(id)
  }
 }
-async function encodeImage(file,type){
+async function encodeImage(file,type,x=.5,y=.5){
  const img=await createImageBitmap(file)
  const canvas=element('canvas')
  const jpeg=type==='image/jpeg'
@@ -165,7 +165,7 @@ async function encodeImage(file,type){
   context.fillStyle='#111'
   context.fillRect(0,0,canvas.width,canvas.height)
  }
- context.drawImage(img,(canvas.width-width)/2,(canvas.height-height)/2,width,height)
+ context.drawImage(img,(canvas.width-width)*x,(canvas.height-height)*y,width,height)
  img.close()
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,type,.9))
  if(blob?.type!==type)throw Error('Не удалось подготовить изображение.')
@@ -207,8 +207,7 @@ function mediaPicker(parent,label,currentId,accept,handler,emptyStatus='Файл
  files(input,async file=>{
   picker.disabled=true
   try{
-   await handler(file)
-   update(file.name)
+   if(await handler(file)!==false)update(file.name)
   }finally{picker.disabled=false}
  })
  input.accept=accept
@@ -237,6 +236,56 @@ function photo(parent,title,item,key,thumb){
   changed()
  })
  return img
+}
+async function choosePreviewCrop(file){
+ const crop=element('dialog')
+ crop.setAttribute('aria-label','Кадрирование превью')
+ const form=element('form')
+ form.method='dialog'
+ const sample=element('div')
+ sample.className='share-card'
+ const image=element('img')
+ image.alt='Область превью 16:9'
+ const source=URL.createObjectURL(file)
+ try{
+  image.src=source
+  await image.decode()
+  sample.append(image)
+  form.append(element('h2','Кадрирование превью 16:9'),sample)
+  const position=field(form,image.naturalWidth/image.naturalHeight>16/9
+   ?'Положение кадра по горизонтали':'Положение кадра по вертикали',element('input'))
+  position.type='range'
+  position.min=0
+  position.max=100
+  position.value=50
+  position.parentElement.hidden=image.naturalWidth*9===image.naturalHeight*16
+  const horizontal=image.naturalWidth*9>image.naturalHeight*16
+  const update=()=>{image.style.objectPosition=horizontal?position.value+'% 50%':'50% '+position.value+'%'}
+  position.oninput=update
+  update()
+  const actions=element('div')
+  actions.className='dialog-actions'
+  for(const [text,value] of [['Отмена','cancel'],['Применить','apply']]){
+   const button=element('button',text)
+   button.type='submit'
+   button.value=value
+   actions.append(button)
+  }
+  form.append(actions)
+  crop.append(form)
+  document.body.append(crop)
+  await new Promise(resolve=>{
+   crop.addEventListener('close',resolve,{once:true})
+   crop.showModal()
+  })
+  if(crop.returnValue==='apply'){
+   const fraction=Number(position.value)/100
+   return await encodeImage(file,'image/jpeg',horizontal?fraction:.5,horizontal ? .5 : fraction)
+  }
+ }finally{
+  crop.remove()
+  URL.revokeObjectURL(source)
+ }
 }
 function sharePreview(parent,key){
  const group=element('details')
@@ -280,7 +329,9 @@ function sharePreview(parent,key){
   }
  }
  mediaPicker(group,'превью',previewId,'image/*',async file=>{
-  const id=await convert(file,'image/jpeg','preview-'+key)
+  const blob=await choosePreviewCrop(file)
+  if(!blob)return false
+  const id=remember(blob,'preview-'+key)
   pending.get(id).filename=file.name
   data.sharePreviews??=[]
   if(!data.sharePreviews.includes(key))data.sharePreviews.push(key)
