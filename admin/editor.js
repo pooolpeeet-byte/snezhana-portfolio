@@ -749,7 +749,7 @@ function editAboutLinks(parent){
   }).filter(({label,labelRu,url})=>label||labelRu||url)
   changed()
  }
- const activeName='[data-text-language=+document.body.dataset.editorLanguage+] input'
+ const activeName=()=>`[data-text-language="${document.body.dataset.editorLanguage}"] input`
  const appendRow=({label='',labelRu='',url=''}={})=>{
   const row=element('div')
   row.className='credit-row'
