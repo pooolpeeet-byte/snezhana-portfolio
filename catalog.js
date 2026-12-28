@@ -2,10 +2,59 @@ const bucketURL = 'https://storage.yandexcloud.net/snezhanakomissar-video/'
 const catalogURL = bucketURL + 'portfolio/content.json'
 const photoURL = id => (id.startsWith('upload-') ? bucketURL+'portfolio/' : 'images/') + encodeURIComponent(id)+'.webp'
 const videoURL = id => bucketURL + (id.startsWith('upload-') ? 'portfolio/' : '') + encodeURIComponent(id)+'.mp4'
+const sharePreviewURL = key => bucketURL+'portfolio/preview-'+key+'.jpg'
+const siteOrigin = 'https://snezhanakomissar.pro/'
+const sharePageURL = key => bucketURL+'portfolio/share-'+key+'.html'
+const shareSections = {home:'Снежана Комиссар',work:'Работы',photos:'Фотографии',about:'Обо мне и контакты'}
+function shareCard(data,key){
+ const id=key.startsWith('project-')?Number(key.slice(8)):null
+ const project=id===null?null:data.projects[id]
+ const custom=data.shareText?.[key]
+ const stockKey=key==='home'?'about':key
+ const image=data.sharePreviews?.includes(key)?sharePreviewURL(key)
+  :project&&id>=portfolioContent.projects.length
+   ?(project.cover?new URL(photoURL(project.cover),siteOrigin).href:siteOrigin+'previews/work.jpg')
+   :siteOrigin+'previews/'+stockKey+'.jpg'
+ return {
+  title:custom?.title?.trim()||project?.playerTitle||project?.title||shareSections[key]||'Проект',
+  description:custom?.description?.trim()||project?.description||'Снежана Комиссар · оператор-постановщик',
+  image,
+  destination:siteOrigin+(id===null?(key==='home'?'':key+'/'):'#project/'+id)
+ }
+}
+function sharePageHTML(data,key){
+ const {title,description,image,destination}=shareCard(data,key)
+ const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char])
+ return `<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escape(title)}</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Snezhana Komissar">
+<meta property="og:title" content="${escape(title)}">
+<meta property="og:description" content="${escape(description)}">
+<meta property="og:image" content="${escape(image)}">
+<meta property="og:url" content="${sharePageURL(key)}">
+<meta name="twitter:card" content="summary_large_image">
+</head><body>
+<a id="project-link" href="${escape(destination)}">${escape(title)}</a>
+<script>location.replace(document.getElementById('project-link').href)</script>
+</body></html>`
+}
+const defaultHomeTeaser = 'showreel-v2-fhd'
+const defaultHomeNav = {
+ en:{photos:'photography',work:'work',about:'about | contact'},
+ ru:{photos:'фото',work:'работы',about:'обо мне | контакты'}
+}
 const defaultCategories = [
  ['commercial','реклама'],['short film','короткий метр'],['fashion','мода'],['music video','клип']
 ]
 const categoryList = (custom=[]) => [...defaultCategories,...custom.map(names=>Array.isArray(names)?names:[names,names])]
+function galleryPhotoIndex(column,row,count){
+ const position=column+7*row
+ return (position%count+count)%count
+}
 function creditRows(credits){
  if(Array.isArray(credits))return credits
  return (credits||'').split('\n').filter(Boolean).map(line=>{
@@ -24,7 +73,18 @@ function validCatalog(data) {
   (Array.isArray(credits) && credits.every(row=>Array.isArray(row) && row.length===2 &&
    row.every(value=>typeof value==='string') && row.some(value=>value.trim())))
  const categoryName = name => text(name) && name.length<=80
+ const shareKey = key => typeof key==='string' && (Object.hasOwn(shareSections,key) ||
+  (/^project-(0|[1-9][0-9]*)$/.test(key) && Number(key.slice(8))<data.projects.length))
  return Array.isArray(data?.projects) && data.projects.length>=portfolioContent.projects.length &&
+  (data.homeTeaser===undefined || file(data.homeTeaser?.video)) &&
+  (data.homeNav===undefined || ['en','ru'].every(lang=>
+   Object.keys(defaultHomeNav[lang]).every(key=>text(data.homeNav?.[lang]?.[key]) && data.homeNav[lang][key].length<=80))) &&
+  ['sharePreviews','sharePages'].every(field=>data[field]===undefined ||
+   (Array.isArray(data[field]) && data[field].every(shareKey))) &&
+  (data.shareText===undefined || (data.shareText && typeof data.shareText==='object' &&
+   !Array.isArray(data.shareText) && Object.entries(data.shareText).every(([key,fields])=>
+    shareKey(key) && fields && typeof fields.title==='string' && fields.title.length<=100 &&
+    typeof fields.description==='string' && fields.description.length<=240))) &&
   (data.customCategories===undefined || (Array.isArray(data.customCategories) &&
    data.customCategories.every(names=>Array.isArray(names)
     ? names.length===2 && categoryName(names[0]) && categoryName(names[1]) : categoryName(names)))) &&

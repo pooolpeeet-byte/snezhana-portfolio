@@ -6,24 +6,34 @@
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: https://storage.yandexcloud.net; media-src blob: https://storage.yandexcloud.net; connect-src https://storage.yandexcloud.net; base-uri 'none'; form-action 'none'">
 <title>Редактор · Снежана Комиссар</title>
-<link rel="stylesheet" href="editor.css?v=20261228-credits">
+<link rel="stylesheet" href="editor.css?v=20261228-home-teaser">
 <script defer src="../content.js"></script>
-<script defer src="../catalog.js?v=20261228-credits"></script>
-<script type="module" src="editor.js?v=20261228-credits"></script>
+<script defer src="../catalog.js?v=20261228-home-teaser"></script>
+<script type="module" src="editor.js?v=20261228-preview-status"></script>
 </head>
 <body data-editor-language="ru">
 <header><strong>СНЕЖАНА КОМИССАР</strong><a href="../" target="_blank" rel="noopener">Открыть сайт ↗</a></header>
 <h1>Портфолио</h1>
 <p id="source" role="status">Загружаю материалы…</p>
-<nav><button data-tab="works">Работы</button><button data-tab="gallery">Фото</button><button data-tab="bio">Главная и обо мне</button></nav>
+<nav><button data-tab="home">Главная</button><button data-tab="works">Работы</button><button data-tab="gallery">Фото</button><button data-tab="bio">Обо мне</button></nav>
 <div class="editor-languages" role="group" aria-label="Язык редактируемого текста">
  <span>Язык текста</span>
  <button type="button" data-language="ru" aria-pressed="true">RU</button>
  <button type="button" data-language="en" aria-pressed="false">EN</button>
 </div>
 <main hidden>
-<section id="works"><button id="add">+ Добавить проект</button><div id="list"></div></section>
-<section id="gallery" hidden><label>Добавить фотографии<input type="file" id="more" accept="image/*" multiple></label><div id="grid"></div></section>
+<section id="home" hidden></section>
+<section id="works"><button id="add">+ Добавить проект</button><div id="list"></div><div id="work-preview"></div></section>
+<section id="gallery" hidden>
+ <h2>Стартовая раскладка</h2>
+ <p>Перетаскивай снимки, чтобы поменять их местами. Чтобы поставить кадр из общего списка, нажми под ним «В раскладку», затем выбери ячейку. Два снимка поменяются местами.</p>
+ <button type="button" id="add-photos">Добавить фотографии</button>
+ <input type="file" id="more" accept="image/*" multiple hidden>
+ <div id="photo-layout" aria-label="Стартовая раскладка"></div>
+ <h2>Все фотографии</h2>
+ <div id="grid"></div>
+ <div id="photos-preview"></div>
+</section>
 <section id="bio" hidden></section>
 </main>
 <footer><span id="status" role="status"></span><button id="publish" disabled>Опубликовать</button></footer>
@@ -33,15 +43,17 @@
 <label>Идентификатор ключа<input id="key" autocomplete="off"></label>
 <label>Секретный ключ<input id="secret" type="password" autocomplete="off"></label>
 <p>Используй отдельный ключ для портфолио. Редактор хранит его только на время публикации.</p>
-<button id="cancel">Отмена</button> <button id="confirm">Опубликовать на сайте</button>
+<div class="dialog-actions"><button id="cancel">Отмена</button><button id="confirm">Опубликовать на сайте</button></div>
 </dialog>
 <dialog id="category-dialog" aria-labelledby="category-title">
  <form method="dialog">
   <h2 id="category-title">Новая категория</h2>
   <label>Название на русском <input id="category-ru" lang="ru" required maxlength="80"></label>
   <label>Название на английском <input id="category-en" lang="en" required maxlength="80"></label>
-  <button type="submit" value="cancel" formnovalidate>Отмена</button>
-  <button type="submit" value="add">Добавить</button>
+  <div class="dialog-actions">
+   <button type="submit" value="cancel" formnovalidate>Отмена</button>
+   <button type="submit" value="add">Добавить</button>
+  </div>
  </form>
 </dialog>
 </body></html>

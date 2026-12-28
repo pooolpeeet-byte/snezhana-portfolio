@@ -1,4 +1,4 @@
-let {projects,photos,about,projectOrder,customCategories} = portfolioContent
+let {projects,photos,about,projectOrder,customCategories,homeNav,sharePages,homeTeaser} = portfolioContent
 const escapeHTML = value=>String(value).replace(/[&<>"']/g, char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char])
 const telegram = 'https://t.me/Snezhana_Komissar'
 const external = (url,label)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
@@ -24,14 +24,14 @@ function home(name){
  label.textContent=title.dataset.name=name
  title.replaceChildren(label)
  cover.querySelector('p').textContent=tr(about.subtitle,about.subtitleRu)
- if(!video.src)video.src=videoURL('showreel-v2-fhd')
+ if(!video.src)video.src=videoURL(homeTeaser?.video??defaultHomeTeaser)
  return cover
 }
 const director=i=>tr('dir: ','режиссёр: ')+escapeHTML(projects[i].director)
 function work(){
  return orderedProjectIds(projects,projectOrder).map(i=>{
   const {title,cover,focus}=projects[i]
-  return `<a class="poster" style="--focus:${Number(focus)}%" href="${projectPath(i)}" data-page="project/${i}">
+  return `<a class="poster" style="--focus:${Number(focus)}%" href="${projectLink(i)}" data-page="project/${i}">
    ${image(cover,'')}
    <span class="credits">
     <strong>${escapeHTML(title)}</strong><small>${genre(projects[i].genre)}</small><small>${director(i)}</small>
@@ -111,10 +111,10 @@ function render(){
  const i=Number(id), active=page==='project'?'work':page
  const hasPlayer=page==='project' && Boolean(projects[i]&&!projects[i].deleted)
  document.documentElement.lang=ru?'ru':'en'
- const links=['photography','work','about | contact'].map((s,k)=>{
- const key=['photos','work','about'][k]
- return `<a href="/${key}/" data-page="${key}" ${key===page?'aria-current="page"':''}>${tr(s,['фото','работы','обо мне | контакты'][k])}</a>`
- })
+ const language=ru?'ru':'en'
+ const labels=(page?null:homeNav?.[language])||defaultHomeNav[language]
+ const links=Object.entries(defaultHomeNav[language]).map(([key,fallback])=>
+  `<a href="/${key}/" data-page="${key}" ${key===page?'aria-current="page"':''}>${escapeHTML(labels[key]||fallback)}</a>`)
  $('header').innerHTML=links[0]+(page?`<a class="home-link" href="/" data-page="" aria-label="${tr('home','домой')}">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
    <path d="M3 10 12 2.5 21 10v11H3Z"/>
@@ -193,7 +193,7 @@ function photoField(main){
    const col=Math.floor(x/size)+wrap(i-Math.floor(x/size),poolSide)
    const top=y+wrap(col,2)*Math.round(size/2)
    const row=Math.floor(top/size)+wrap(Math.floor(i/poolSide)-Math.floor(top/size),poolSide)
-   const index=wrap(col+7*row,photos.length)
+   const index=galleryPhotoIndex(col,row,photos.length)
    const id=photos[index]
    if(tile.dataset.photo!==String(id)){
     tile.dataset.photo=id
@@ -273,7 +273,9 @@ function photoField(main){
  grid.onpointercancel=()=>drag=null
 }
 const projectSlugs='mute placeat aspette aigel katisha mama mr-sho bel-suono magnit leroy'.split(' ')
-const projectPath=i=>projectSlugs[i]?'/'+projectSlugs[i]+'/':'/#project/'+i
+const shortProjectPages=[11,13,14,15,16]
+const projectPath=i=>projectSlugs[i]?'/'+projectSlugs[i]+'/':shortProjectPages.includes(i)?'/project-'+i+'/':'/#project/'+i
+const projectLink=i=>projectPath(i).startsWith('/#')&&sharePages?.includes('project-'+i)?sharePageURL('project-'+i):projectPath(i)
 let route=''
 function navigate(next,push=false){
  const previous=route
@@ -311,7 +313,7 @@ async function startPortfolio(){
   const response=await fetch(catalogURL,{cache:'no-store',signal:AbortSignal.timeout(4000)})
   if(response.ok){
    const data=await response.json()
-   if(validCatalog(data))({projects,photos,about,projectOrder,customCategories}=data)
+   if(validCatalog(data))({projects,photos,about,projectOrder,customCategories,homeNav,sharePages,homeTeaser}=data)
   }
  }catch{ /* The embedded portfolio remains available offline. */ }
  readRoute()

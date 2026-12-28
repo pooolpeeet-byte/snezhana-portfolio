@@ -22,6 +22,7 @@ window.onbeforeunload=event=>{
  if(dirty || busy){event.preventDefault();event.returnValue=true}
 }
 function selectTab(id){
+ $('.editor-languages').hidden=id==='gallery'
  for(const section of document.querySelectorAll('main section'))section.hidden=section.id!==id
  for(const button of document.querySelectorAll('nav button'))button.setAttribute('aria-pressed',button.dataset.tab===id)
 }
@@ -139,8 +140,8 @@ function editCredits(parent,item,key,language){
  group.append(list,add)
  parent.append(group)
 }
-function remember(blob){
- const id='upload-'+crypto.randomUUID()
+function remember(blob,id='upload-'+crypto.randomUUID()){
+ discard(id)
  pending.set(id,{blob,url:URL.createObjectURL(blob)})
  return id
 }
@@ -150,17 +151,28 @@ function discard(id){
   pending.delete(id)
  }
 }
-async function convert(file){
+async function encodeImage(file,type){
  const img=await createImageBitmap(file)
  const canvas=element('canvas')
- const scale=Math.min(1,1800/Math.max(img.width,img.height))
- canvas.width=Math.max(1,Math.round(img.width*scale))
- canvas.height=Math.max(1,Math.round(img.height*scale))
- canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
+ const jpeg=type==='image/jpeg'
+ const scale=jpeg?Math.max(1200/img.width,675/img.height):Math.min(1,1800/Math.max(img.width,img.height))
+ const width=Math.max(1,Math.round(img.width*scale))
+ const height=Math.max(1,Math.round(img.height*scale))
+ canvas.width=jpeg?1200:width
+ canvas.height=jpeg?675:height
+ const context=canvas.getContext('2d')
+ if(jpeg){
+  context.fillStyle='#111'
+  context.fillRect(0,0,canvas.width,canvas.height)
+ }
+ context.drawImage(img,(canvas.width-width)/2,(canvas.height-height)/2,width,height)
  img.close()
- const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.9))
- if(blob?.type!=='image/webp')throw Error('Для подготовки WebP открой редактор в Chrome.')
- return remember(blob)
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,type,.9))
+ if(blob?.type!==type)throw Error('Не удалось подготовить изображение.')
+ return blob
+}
+async function convert(file,type='image/webp',id){
+ return remember(await encodeImage(file,type),id)
 }
 function files(input,handler){
  input.type='file'
@@ -174,13 +186,15 @@ function files(input,handler){
   finally{input.value='';input.disabled=false;processing--;refresh()}
  }
 }
-function mediaPicker(parent,label,currentId,accept,handler){
+function mediaPicker(parent,label,currentId,accept,handler,emptyStatus='Файл не добавлен'){
  const input=element('input'), picker=element('button')
  const fileStatus=element('span')
  fileStatus.setAttribute('role','status')
  const update=filename=>{
   picker.textContent=(currentId()?'Заменить ':'Выбрать ')+label
-  fileStatus.textContent=filename?filename+' · готово к публикации':currentId()?'Файл опубликован':'Файл не добавлен'
+  const upload=pending.get(currentId())
+  fileStatus.textContent=upload?(filename||upload.filename||upload.blob.name||'Файл')+' · готово к публикации'
+   :currentId()?'Файл опубликован':emptyStatus
  }
  input.hidden=true
  picker.type='button'
@@ -199,19 +213,24 @@ function mediaPicker(parent,label,currentId,accept,handler){
  })
  input.accept=accept
 }
+function editorPhotoURL(id){
+ return pending.get(id)?.url||(id.startsWith('upload-')?photoURL(id):'../'+photoURL(id))
+}
 function photo(parent,title,item,key,thumb){
  const img=element('img')
  img.alt=title
  img.loading='lazy'
  const set=id=>{
-  const url=pending.get(id)?.url || (id.startsWith('upload-')?photoURL(id):'../'+photoURL(id))
+  const url=editorPhotoURL(id)
   img.src=url
   if(thumb)thumb.src=url
  }
  if(item[key])set(item[key])
  parent.append(img)
- mediaPicker(parent,key==='cover'?'обложку':'портрет',()=>item[key],'image/*',async file=>{
+ const label=key==='cover'?'обложку':'портрет'
+ mediaPicker(parent,label,()=>item[key],'image/*',async file=>{
   const id=await convert(file)
+  pending.get(id).filename=file.name
   discard(item[key])
   item[key]=id
   set(id)
@@ -219,14 +238,93 @@ function photo(parent,title,item,key,thumb){
  })
  return img
 }
-function video(parent,item){
+function sharePreview(parent,key){
+ const group=element('details')
+ group.className='share-preview'
+ group.append(element('summary','Превью ссылки'))
+ const sample=element('article')
+ sample.className='share-card'
+ const image=element('img')
+ image.alt=''
+ image.loading='lazy'
+ const text=element('div')
+ text.className='share-card-text'
+ const title=element('strong')
+ const description=element('p')
+ text.append(element('small','Snezhana Komissar'),title,description)
+ sample.append(image,text)
+ group.append(sample)
+ const previewId=()=>data.sharePreviews?.includes(key)?'preview-'+key:''
+ const update=()=>{
+  const card=shareCard(data,key)
+  const pendingImage=pending.get(previewId())?.url
+  const draftCover=key.startsWith('project-')&&!previewId()
+   ?pending.get(data.projects[Number(key.slice(8))]?.cover)?.url:null
+  const src=pendingImage||draftCover||card.image.replace(siteOrigin+'previews/','../previews/')
+  if(image.getAttribute('src')!==src)image.src=src
+  title.textContent=card.title
+  description.textContent=card.description
+ }
+ const fields=data.shareText?.[key]||{title:'',description:''}
+ const inputs={}
+ for(const [name,label,maxLength] of [['title','Заголовок ссылки',100],['description','Описание ссылки',240]]){
+  const input=field(group,label,element(name==='title'?'input':'textarea'))
+  input.maxLength=maxLength
+  inputs[name]=input
+  input.oninput=()=>{
+   fields[name]=input.value
+   data.shareText??={}
+   data.shareText[key]=fields
+   update()
+   changed()
+  }
+ }
+ mediaPicker(group,'превью',previewId,'image/*',async file=>{
+  const id=await convert(file,'image/jpeg','preview-'+key)
+  pending.get(id).filename=file.name
+  data.sharePreviews??=[]
+  if(!data.sharePreviews.includes(key))data.sharePreviews.push(key)
+  update()
+  changed()
+ },'')
+ if(data.sharePages?.includes(key)){
+  const copy=element('button','Копировать ссылку')
+  copy.type='button'
+  copy.onclick=async()=>{
+   try{
+    await navigator.clipboard.writeText(sharePageURL(key))
+    copy.textContent='Ссылка скопирована'
+   }catch{
+    status('Скопируй адрес из поля ссылки.')
+   }
+  }
+  const link=field(group,'Ссылка для отправки',element('input'))
+  link.value=sharePageURL(key)
+  link.readOnly=true
+  link.onclick=()=>link.select()
+  group.append(copy)
+ }else group.append(element('p','Отдельная ссылка появится после публикации.'))
+ const fillDefaults=()=>{
+  const card=shareCard(data,key)
+  for(const [name,input] of Object.entries(inputs))input.value=fields[name].trim()?fields[name]:card[name]
+ }
+ fillDefaults()
+ group.ontoggle=()=>{
+  if(group.open){
+   fillDefaults()
+   update()
+  }
+ }
+ parent.append(group)
+}
+function video(parent,item,label='видео'){
  const player=element('video')
  player.controls=true
  player.preload='none'
  player.playsInline=true
  if(item.video)player.src=pending.get(item.video)?.url||videoURL(item.video)
  parent.append(player)
- mediaPicker(parent,'видео',()=>item.video,'video/mp4,.mp4',async file=>{
+ mediaPicker(parent,label,()=>item.video,'video/mp4,.mp4',async file=>{
   if(!/\.mp4$/i.test(file.name)||!file.size||file.size>5*1024**3)throw Error('Выбери MP4 размером до 5 ГиБ.')
   const test=element('video')
   const url=URL.createObjectURL(file)
@@ -350,6 +448,7 @@ function project(item){
  edit(playerSection,item,'description','Подпись под заголовком')
  editCredits(playerSection,item,'credits','en')
  editCredits(playerSection,item,'creditsRu','ru')
+ const index=data.projects.indexOf(item)
  const remove=element('button','Удалить проект')
  remove.className='delete-project'
  remove.onclick=()=>{
@@ -359,28 +458,148 @@ function project(item){
   if(index<0)return
   // Preserve the slot: existing public project URLs and legacy links use the index.
   data.projects[index]={deleted:true}
-  discard(item.cover);discard(item.video);box.remove();refreshOrderButtons();changed()
+  discard(item.cover);discard(item.video);discard('preview-project-'+index)
+  const key='project-'+index
+  if(data.sharePreviews)data.sharePreviews=data.sharePreviews.filter(value=>value!==key)
+  if(data.sharePages)data.sharePages=data.sharePages.filter(value=>value!==key)
+  if(data.shareText)delete data.shareText[key]
+  box.remove();refreshOrderButtons();changed()
  }
  box.append(remove)
+ sharePreview(box,'project-'+index)
  $('#list').append(box)
  refreshOrderButtons()
  return box
 }
+let selectedPhoto=null, draggedPhoto=null
+const newPhotos=new Set()
+function swapPhotos(from,to){
+ if(processing||busy)return status('Дождись завершения обработки файлов.')
+ selectedPhoto=null
+ if(from!==to){
+  [data.photos[from],data.photos[to]]=[data.photos[to],data.photos[from]]
+  gallery()
+  changed()
+ }else{
+  renderPhotoSelection()
+ }
+}
+function renderPhotoSelection(){
+ for(const button of $('#gallery').querySelectorAll('button[data-photo-index]')){
+  button.setAttribute('aria-pressed',String(Number(button.dataset.photoIndex)===selectedPhoto))
+ }
+}
+function draggablePhoto(node,index){
+ node.draggable=true
+ node.ondragstart=event=>{
+  if(processing||busy)return event.preventDefault()
+  draggedPhoto=index
+  event.dataTransfer.effectAllowed='move'
+  event.dataTransfer.setData('text/plain',String(index))
+ }
+ node.ondragend=()=>{
+  draggedPhoto=null
+  $('#photo-layout').querySelector('.photo-drop')?.classList.remove('photo-drop')
+ }
+}
+function photoLayout(){
+ const layout=$('#photo-layout')
+ layout.replaceChildren()
+ for(let row=0;row<6;row++){
+  for(let col=-1;col<=5;col++){
+   const index=galleryPhotoIndex(col,row,data.photos.length)
+   const id=data.photos[index]
+   const slot=element('button')
+   slot.type='button'
+   slot.dataset.photoIndex=index
+   slot.setAttribute('aria-label','Фото '+(index+1)+', ряд '+(row+1)+', колонка '+(col+2))
+   slot.classList.toggle('photo-edge',col===-1||col===5)
+   const img=element('img')
+   img.alt=''
+   img.draggable=false
+   img.src=editorPhotoURL(id)
+   slot.append(img)
+   if(newPhotos.has(id)){
+    const badge=element('span','Новое')
+    badge.className='new-photo-badge'
+    slot.classList.add('new-photo')
+    slot.setAttribute('aria-label','Новое '+slot.getAttribute('aria-label').toLowerCase())
+    slot.append(badge)
+   }
+   draggablePhoto(slot,index)
+   slot.onclick=()=>{
+    if(selectedPhoto===null){
+     selectedPhoto=index
+     renderPhotoSelection()
+    }else{
+     const position=[...layout.children].indexOf(slot)
+     swapPhotos(selectedPhoto,index)
+     layout.children[position]?.focus()
+    }
+   }
+   slot.ondragover=event=>{
+    if(draggedPhoto===null||draggedPhoto===index||processing||busy)return
+    event.preventDefault()
+    event.dataTransfer.dropEffect='move'
+    slot.classList.add('photo-drop')
+   }
+   slot.ondragleave=event=>{
+    if(!slot.contains(event.relatedTarget))slot.classList.remove('photo-drop')
+   }
+   slot.ondrop=event=>{
+    if(draggedPhoto===null)return
+    event.preventDefault()
+    const from=draggedPhoto
+    draggedPhoto=null
+    slot.classList.remove('photo-drop')
+    swapPhotos(from,index)
+   }
+   layout.append(slot)
+  }
+ }
+}
 function gallery(){
+ selectedPhoto=null
+ photoLayout()
  $('#grid').replaceChildren()
  data.photos.forEach((id,index)=>{
   const box=element('div')
-  photo(box,'Заменить',data.photos,index)
-  const remove=element('button','Убрать из галереи')
+  const img=element('img')
+  img.alt='Фото '+(index+1)
+  img.loading='lazy'
+  img.src=editorPhotoURL(id)
+  box.append(img)
+  draggablePhoto(img,index)
+  img.classList.add('gallery-drag')
+  const place=element('button','В раскладку')
+  place.type='button'
+  place.dataset.photoIndex=index
+  place.onclick=()=>{
+   selectedPhoto=index
+   renderPhotoSelection()
+   $('#photo-layout button:not(.photo-edge)').focus()
+  }
+  const remove=element('button')
+  remove.className='photo-remove'
+  remove.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg>'
+  remove.type='button'
+  remove.title='Убрать из галереи'
+  remove.setAttribute('aria-label','Убрать фото '+(index+1)+' из галереи')
   remove.onclick=()=>{
+   if(processing||busy)return status('Дождись завершения обработки файлов.')
    if(data.photos.length===1)return status('Оставь хотя бы одно фото.')
-   discard(data.photos[index])
+   newPhotos.delete(id)
+   discard(id)
    data.photos.splice(index,1)
    gallery();changed()
   }
-  box.append(remove)
+  const actions=element('div')
+  actions.className='photo-actions'
+  actions.append(place,remove)
+  box.append(actions)
   $('#grid').append(box)
  })
+ renderPhotoSelection()
 }
 function draw(){
  $('#list').replaceChildren()
@@ -394,10 +613,35 @@ function draw(){
   changed()
  }
  gallery()
- files($('#more'),async file=>{
-  data.photos.unshift(await convert(file))
+ const more=$('#more')
+ $('#add-photos').onclick=()=>more.click()
+ more.oninput=()=>{if(more.files.length)newPhotos.clear()}
+ files(more,async file=>{
+  const id=await convert(file)
+  newPhotos.add(id)
+  data.photos.unshift(id)
   gallery();changed()
  })
+ const home=$('#home')
+ home.replaceChildren()
+ home.append(element('h2','Кнопки на главной'))
+ data.homeNav??=structuredClone(defaultHomeNav)
+ for(const language of ['en','ru']){
+  for(const [key,label] of Object.entries({photos:'Фото',work:'Работы',about:'Обо мне и контакты'})){
+   const input=edit(home,data.homeNav[language],key,label,false,language)
+   input.maxLength=80
+   input.required=true
+  }
+ }
+ home.append(element('h2','Тизер'))
+ data.homeTeaser??={video:defaultHomeTeaser}
+ video(home,data.homeTeaser,'тизер')
+ sharePreview(home,'home')
+ for(const [id,key] of [['work-preview','work'],['photos-preview','photos']]){
+  const block=$('#'+id)
+  block.replaceChildren()
+  sharePreview(block,key)
+ }
  const bio=$('#bio')
  bio.replaceChildren()
  for(const [language,name,subtitle] of [['en','name','subtitle'],['ru','nameRu','subtitleRu']]){
@@ -407,6 +651,7 @@ function draw(){
  }
  edit(bio,data.about,'email','Почта')
  photo(bio,'Портрет',data.about,'portrait')
+ sharePreview(bio,'about')
  $('main').hidden=false
 }
 async function current(){
@@ -425,19 +670,60 @@ async function publish(client){
  for(const [id,{blob}] of pending){
   status('Загрузка файлов · '+(++i)+' из '+pending.size)
   const movie=blob instanceof File
-  const url=movie?videoURL(id):photoURL(id)
-  const result=await client.fetch(url,{method:'PUT',body:blob,headers:{'Content-Type':movie?'video/mp4':'image/webp'}})
+  const preview=id.startsWith('preview-')
+  const url=preview?sharePreviewURL(id.slice(8)):movie?videoURL(id):photoURL(id)
+  const headers={'Content-Type':preview?'image/jpeg':movie?'video/mp4':'image/webp'}
+  if(preview)headers['Cache-Control']='no-cache'
+  const result=await client.fetch(url,{method:'PUT',body:blob,headers})
   if(!result.ok)throw Error('Ошибка загрузки файла ('+result.status+'). Проверь ключ и права.')
   const check=await fetch(url,{method:'HEAD',cache:'no-store'})
   if(!check.ok||Number(check.headers.get('Content-Length'))!==blob.size)throw Error('Проверка загруженного файла не прошла.')
  }
+ const publishedData={...data,sharePreviews:[...(data.sharePreviews||[])]}
+ for(const id of orderedProjectIds(data.projects,data.projectOrder)){
+  const key='project-'+id
+  if(id<portfolioContent.projects.length||publishedData.sharePreviews.includes(key))continue
+  status('Подготавливаю обложку для страницы ссылки…')
+  const cover=data.projects[id].cover
+  let source=pending.get(cover)?.blob
+  if(!source){
+   const response=await fetch(editorPhotoURL(cover))
+   if(!response.ok)throw Error('Не удалось прочитать обложку проекта.')
+   source=await response.blob()
+  }
+  const image=await encodeImage(source,'image/jpeg')
+  const result=await client.fetch(sharePreviewURL(key),{method:'PUT',body:image,headers:{
+   'Content-Type':'image/jpeg','Cache-Control':'no-cache'
+  }})
+  if(!result.ok)throw Error('Не удалось опубликовать обложку ссылки ('+result.status+').')
+  const check=await fetch(sharePreviewURL(key),{method:'HEAD',cache:'no-store'})
+  if(!check.ok||Number(check.headers.get('Content-Length'))!==image.size)throw Error('Не удалось подтвердить обложку ссылки.')
+  publishedData.sharePreviews.push(key)
+ }
+ const shareKeys=[...Object.keys(shareSections),...orderedProjectIds(data.projects,data.projectOrder).map(id=>'project-'+id)]
+ for(const key of shareKeys){
+  const html=sharePageHTML(publishedData,key)
+  if(latest.data.sharePages?.includes(key)&&sharePageHTML(latest.data,key)===html)continue
+  status('Обновляю страницы ссылок…')
+  const url=sharePageURL(key)
+  const result=await client.fetch(url,{method:'PUT',body:html,headers:{
+   'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'
+  }})
+  if(!result.ok)throw Error('Не удалось создать страницу ссылки ('+result.status+').')
+  const check=await fetch(url,{cache:'no-store'})
+  if(!check.ok||!(check.headers.get('Content-Type')||'').includes('text/html')||(await check.text())!==html){
+   throw Error('Не удалось подтвердить страницу ссылки.')
+  }
+ }
  status('Обновляю сайт…')
  if((await current()).version!==version)throw Error('Сайт изменился в другой вкладке. Обнови страницу.')
- const body=JSON.stringify(data)
+ const body=JSON.stringify({...publishedData,sharePages:shareKeys})
  const response=await client.fetch(catalogURL,{method:'PUT',body,headers:{'Content-Type':'application/json','Cache-Control':'no-cache'}})
  if(!response.ok)throw Error('Ошибка публикации ('+response.status+'). Проверь права ключа.')
  if((await current()).version!==body)throw Error('Не удалось подтвердить публикацию. Проверь сайт.')
  version=body
+ data.sharePreviews=publishedData.sharePreviews
+ data.sharePages=shareKeys
  dirty=false
  for(const id of pending.keys())discard(id)
  draw()
@@ -445,7 +731,7 @@ async function publish(client){
  status('Опубликовано')
 }
 $('#publish').onclick=()=>{
- if(!validCatalog(data))return status('Проверь названия, режиссёров, обложки, видео, почту и обе версии текстов.')
+ if(!validCatalog(data))return status('Проверь названия, режиссёров, обложки, видео, подписи кнопок, почту и обе версии текстов.')
  dialog.showModal()
 }
 $('#cancel').onclick=()=>dialog.close()
