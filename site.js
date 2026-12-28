@@ -242,7 +242,8 @@ function render(){
   main.replaceChildren(home(name))
   cover.querySelector("video").play().catch(()=>{})
  }
- document.querySelectorAll('header a:not(.home-link),footer a:not([data-page="about"]),#lang,.profiles a,.profiles strong,.bio p,.cinema h1,.cinema p').forEach(el=>{
+ const footerLinks=page?'footer a:not([data-page="about"])':'footer a'
+ document.querySelectorAll(`header a:not(.home-link),${footerLinks},#lang,.profiles a,.profiles strong,.bio p,.cinema h1,.cinema p`).forEach(el=>{
   el.classList.add('text-light')
   el.onpointermove=el.onpointerleave=trackLight
  })
