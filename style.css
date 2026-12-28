@@ -173,6 +173,7 @@ body:has(.mosaic,.grid) footer{
 }
 body:has(.mosaic,.grid) footer a{pointer-events:auto;max-width:none}
 body:has(.cinema,.mosaic) footer:has(#lang){position:fixed;inset:auto 0 0;width:100%;height:10svh;display:grid}
+body:has(.cinema,.mosaic) footer #lang{position:absolute;grid-column:auto;left:50vw;top:50%;transform:translate(-50%,-50%)}
 body:has(.mosaic) footer #lang{pointer-events:auto}
 body:has(.mosaic,.grid) footer a[target]{filter:drop-shadow(0 1px 3px #000)}
 footer a[data-page="about"]{color:#fff;display:flex;align-items:center;min-height:44px;-webkit-tap-highlight-color:transparent}
