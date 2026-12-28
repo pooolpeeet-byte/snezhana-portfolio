@@ -13,7 +13,7 @@ const projectFirstFrames = new Map([
  ['upload-cd791215-2b14-41ee-936c-3edef8abcfba',16]
 ])
 const projectPosterURL = ({video,poster}) => poster?photoURL(poster):
- projectFirstFrames.has(video)?'previews/first-frame-'+projectFirstFrames.get(video)+'.jpg':''
+ projectFirstFrames.has(video)?'previews/first-frame-'+projectFirstFrames.get(video)+'.webp':''
 const siteOrigin = 'https://snezhanakomissar.pro/'
 const sharePageURL = key => bucketURL+'portfolio/share-'+key+'.html'
 const shareSections = {home:'Снежана Комиссар',work:'Работы',photos:'Фотографии',about:'Обо мне и контакты'}

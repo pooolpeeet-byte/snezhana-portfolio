@@ -8,7 +8,24 @@ const $ = s=>document.querySelector(s)
 const tr = (en,r)=>ru?r:en
 const num = i=>String(i+1).padStart(2,'0')
 const genre = id=>escapeHTML(tr(...categoryList(customCategories)[id]))
-const image = (id,alt,loading)=>`<img src="${photoURL(id)}" alt="${alt}" loading="${loading}" decoding="async">`
+const mobileCovers = new Set([
+ 'upload-01058f16-b05e-4ada-af06-8fcb62f230f5',
+ 'upload-0ec0e85b-4af0-4371-a4a3-bdfaa0dca32b',
+ 'upload-23ed2efe-d430-43b4-92fe-9afa0f85c357',
+ 'upload-2c331526-12df-4c0b-a5f9-40c93918839e',
+ 'upload-5583127b-35f1-4639-b214-a5a85b546748',
+ 'upload-66595e49-177d-4231-a545-082d71b1e2a3',
+ 'upload-7b4ee12a-102b-463b-9b2f-fe52abdf3337',
+ 'upload-95c8f7af-5b5c-4275-8204-237d77454ab7',
+ 'upload-c39adb1c-eca0-4028-81f9-3f412fc594f5',
+ 'upload-d4510365-404f-450b-b279-810a0d2734e5',
+ 'upload-e234e189-d082-48fa-8e6e-3ac4da8bc784',
+])
+function mobileImage(id,img){
+ if(!/^(?:p|w|cover)\d+$/.test(id)&&!mobileCovers.has(id))return img
+ return `<picture><source media="(max-width:700px)" srcset="images/mobile/${id}.webp">${img}</picture>`
+}
+const image = (id,alt,loading)=>mobileImage(id,`<img src="${photoURL(id)}" alt="${alt}" loading="${loading}" decoding="async">`)
 function trackLight(e){
  const x=Math.max(0,Math.min(e.offsetX,this.offsetWidth))+'px'
  const y=Math.max(0,Math.min(e.offsetY,this.offsetHeight))+'px'
@@ -179,7 +196,7 @@ function render(){
  }else if(page==='photos')photoField(main)
  else if(page==='about'){
   main.innerHTML=`<section class="bio">
-   <img src="${photoURL(about.portrait)}" width="1200" height="1200" alt="${tr('Snezhana Komissar with a film camera','Снежана Комиссар с плёночной камерой')}">
+   ${mobileImage(about.portrait,`<img src="${photoURL(about.portrait)}" width="1200" height="1200" alt="${tr('Snezhana Komissar with a film camera','Снежана Комиссар с плёночной камерой')}">`)}
    <div>${about[ru?'ru':'en'].map(paragraph=>`<p>${escapeHTML(paragraph)}</p>`).join('')}
     <nav class="profiles"><span class="profile-frame" aria-hidden="true"></span><strong>${escapeHTML(name)}</strong>${external('https://vimeo.com/yourcj','vimeo')}${external('https://www.instagram.com/yourcj/','instagram')}${external('https://www.kinopoisk.ru/name/6828968/',tr('kinopoisk','кинопоиск'))}<a href="mailto:${escapeHTML(about.email)}">${escapeHTML(about.email)}</a></nav>
    </div>
@@ -219,7 +236,7 @@ function photoField(main){
  main.innerHTML='<section class="grid"></section>'
  const grid=main.firstElementChild
  const wrap=(n,size)=>(n%size+size)%size
- let x=0,y=0,size,drag,frame,vx=0,vy=0,scale=1,gestureScale
+ let x=0,y=0,size,width,height,drag,frame,vx=0,vy=0,scale=1,gestureScale
  const poolSide=8
  const tiles=Array.from({length:poolSide**2},()=>{
   const tile=document.createElement('div')
@@ -231,17 +248,23 @@ function photoField(main){
    const col=Math.floor(x/size)+wrap(i-Math.floor(x/size),poolSide)
    const top=y+wrap(col,2)*Math.round(size/2)
    const row=Math.floor(top/size)+wrap(Math.floor(i/poolSide)-Math.floor(top/size),poolSide)
+   const left=col*size-x, tileTop=row*size-top
+   const margin=size/2
+   tile.hidden=left+size < -margin || left > width+margin ||
+    tileTop+size < -margin || tileTop > height+margin
+   if(tile.hidden)return
    const index=galleryPhotoIndex(col,row,photos.length)
    const id=photos[index]
    if(tile.dataset.photo!==String(id)){
     tile.dataset.photo=id
     tile.innerHTML=image(id,tr('photograph ','фотография ')+num(index),'lazy')
    }
-   tile.style.transform='translate3d('+Math.round(col*size-x)+'px,'+Math.round(row*size-top)+'px,0)'
+   tile.style.transform='translate3d('+Math.round(left)+'px,'+Math.round(tileTop)+'px,0)'
   })
  }
  function resize(){
-  const width=grid.clientWidth, height=grid.clientHeight
+  width=grid.clientWidth
+  height=grid.clientHeight
   const nextSize=Math.max(1,Math.ceil(Math.max(width/(width<700?2.4:5),height/5.4)*scale))
   if(size){
    x=(x+width/2)*nextSize/size-width/2
