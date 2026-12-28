@@ -24,7 +24,10 @@ function home(name){
  label.textContent=title.dataset.name=name
  title.replaceChildren(label)
  cover.querySelector('p').textContent=tr(about.subtitle,about.subtitleRu)
- if(!video.src)video.src=videoURL(homeTeaser?.video??defaultHomeTeaser)
+ if(!video.src){
+  if(homeTeaser?.poster)video.poster=photoURL(homeTeaser.poster)
+  video.src=videoURL(homeTeaser?.video??defaultHomeTeaser)
+ }
  return cover
 }
 const director=i=>tr('dir: ','режиссёр: ')+escapeHTML(projects[i].director)
@@ -42,12 +45,13 @@ function work(){
 function videoProject(i){
  const project=projects[i]
  const src=videoURL(project.video)
+ const poster=projectPosterURL(project)
  const title=(ru && project.playerTitleRu)||project.playerTitle||project.title
  const russianCredits=ru?creditRows(project.creditsRu):[]
  const rows=russianCredits.length?russianCredits:creditRows(project.credits)
  const credits=rows.length?rows:[[tr('Director','режиссёр'),project.director],[tr('DOP','оператор-постановщик'),tr('Snezhana Komissar','Снежана Комиссар')]]
  return `<section class="mute-project" lang="${ru?'ru':'en'}">
-  <video playsinline preload="metadata" aria-label="${escapeHTML(title)}" src="${src}"></video>
+  <video playsinline preload="metadata" aria-label="${escapeHTML(title)}" src="${src}"${poster?' poster="'+poster+'"':''}></video>
   <div class="mute-overlay">
    <div><h1>${escapeHTML(title)}</h1>${project.description?`<p>${escapeHTML(project.description)}</p>`:''}</div>
    <dl>${credits.map(([role,person])=>`<dt>${escapeHTML(role)}</dt><dd>${escapeHTML(person)}</dd>`).join('')}</dl>

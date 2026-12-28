@@ -3,6 +3,17 @@ const catalogURL = bucketURL + 'portfolio/content.json'
 const photoURL = id => (id.startsWith('upload-') ? bucketURL+'portfolio/' : 'images/') + encodeURIComponent(id)+'.webp'
 const videoURL = id => bucketURL + (id.startsWith('upload-') ? 'portfolio/' : '') + encodeURIComponent(id)+'.mp4'
 const sharePreviewURL = key => bucketURL+'portfolio/preview-'+key+'.jpg'
+const projectFirstFrames = new Map([
+ ['mute',0],['placeat',1],['aspette',2],['aigel',3],['katisha',4],['mama',5],
+ ['mr-sho',6],['bel-suono',7],['Magnit_mst_CC_v2',8],['leroy',9],
+ ['upload-91fcef9e-311d-4f1f-adeb-5fb3c747bf04',11],
+ ['upload-bb39cc18-c829-4e81-9277-b1dfd5d2ff48',13],
+ ['upload-b86c48ef-febf-4fb6-9a9b-7f5765fc8cbd',14],
+ ['upload-b7aa26e8-78f5-4939-86aa-b4e74ec8a264',15],
+ ['upload-cd791215-2b14-41ee-936c-3edef8abcfba',16]
+])
+const projectPosterURL = ({video,poster}) => poster?photoURL(poster):
+ projectFirstFrames.has(video)?'previews/first-frame-'+projectFirstFrames.get(video)+'.jpg':''
 const siteOrigin = 'https://snezhanakomissar.pro/'
 const sharePageURL = key => bucketURL+'portfolio/share-'+key+'.html'
 const shareSections = {home:'Снежана Комиссар',work:'Работы',photos:'Фотографии',about:'Обо мне и контакты'}
@@ -76,7 +87,8 @@ function validCatalog(data) {
  const shareKey = key => typeof key==='string' && (Object.hasOwn(shareSections,key) ||
   (/^project-(0|[1-9][0-9]*)$/.test(key) && Number(key.slice(8))<data.projects.length))
  return Array.isArray(data?.projects) && data.projects.length>=portfolioContent.projects.length &&
-  (data.homeTeaser===undefined || file(data.homeTeaser?.video)) &&
+  (data.homeTeaser===undefined || (file(data.homeTeaser?.video) &&
+   (data.homeTeaser.poster===undefined || file(data.homeTeaser.poster)))) &&
   (data.homeNav===undefined || ['en','ru'].every(lang=>
    Object.keys(defaultHomeNav[lang]).every(key=>text(data.homeNav?.[lang]?.[key]) && data.homeNav[lang][key].length<=80))) &&
   ['sharePreviews','sharePages'].every(field=>data[field]===undefined ||
@@ -94,7 +106,7 @@ function validCatalog(data) {
   data.projects.every(p=>p && (p.deleted===true ? Object.keys(p).length===1 : text(p.title) && text(p.director) && file(p.video) && file(p.cover) &&
    Number.isInteger(p.genre) && p.genre>=0 && p.genre<defaultCategories.length+(data.customCategories?.length||0) && Number.isFinite(p.focus) && p.focus>=0 && p.focus<=100 &&
    ['playerTitle','playerTitleRu','description'].every(k=>p[k]===undefined || typeof p[k]==='string') &&
-   validCredits(p.credits) && validCredits(p.creditsRu))) &&
+   (p.poster===undefined || file(p.poster)) && validCredits(p.credits) && validCredits(p.creditsRu))) &&
   Array.isArray(data.photos) && data.photos.length>0 && data.photos.every(file) &&
   file(data.about?.portrait) && ['ru','en'].every(k=>Array.isArray(data.about[k]) && data.about[k].length && data.about[k].every(text)) &&
   ['name','nameRu','subtitle','subtitleRu','email'].every(k=>text(data.about[k])) &&

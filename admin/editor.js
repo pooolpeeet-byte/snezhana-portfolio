@@ -322,19 +322,37 @@ function video(parent,item,label='видео'){
  player.controls=true
  player.preload='none'
  player.playsInline=true
+ const existingPoster=item.poster?editorPhotoURL(item.poster):
+  projectPosterURL(item)?'../'+projectPosterURL(item):''
+ if(existingPoster)player.poster=existingPoster
  if(item.video)player.src=pending.get(item.video)?.url||videoURL(item.video)
  parent.append(player)
  mediaPicker(parent,label,()=>item.video,'video/mp4,.mp4',async file=>{
   if(!/\.mp4$/i.test(file.name)||!file.size||file.size>5*1024**3)throw Error('Выбери MP4 размером до 5 ГиБ.')
   const test=element('video')
   const url=URL.createObjectURL(file)
+  let poster
+  const timeout=AbortSignal.timeout(20000)
   try{
    await new Promise((ok,fail)=>{
-    test.onloadedmetadata=()=>test.videoWidth?ok():fail(Error('Нет видеодорожки.'))
+    test.preload='auto'
+    test.onloadedmetadata=()=>{if(!test.videoWidth)fail(Error('Нет видеодорожки.'))}
+    test.onloadeddata=ok
     test.onerror=()=>fail(Error('Видео не открывается. Проверь экспорт MP4.'))
+    timeout.addEventListener('abort',()=>fail(Error('Не удалось прочитать первый кадр видео.')),{once:true})
     test.src=url
    })
+   const canvas=element('canvas')
+   const scale=Math.min(1,1920/Math.max(test.videoWidth,test.videoHeight))
+   canvas.width=Math.max(1,Math.round(test.videoWidth*scale))
+   canvas.height=Math.max(1,Math.round(test.videoHeight*scale))
+   canvas.getContext('2d').drawImage(test,0,0,canvas.width,canvas.height)
+   poster=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.9))
+   if(poster?.type!=='image/webp')throw Error('Не удалось сохранить первый кадр видео.')
   }finally{URL.revokeObjectURL(url)}
+  discard(item.poster)
+  item.poster=remember(poster)
+  player.poster=editorPhotoURL(item.poster)
   discard(item.video)
   item.video=remember(file)
   player.src=pending.get(item.video).url
@@ -458,7 +476,7 @@ function project(item){
   if(index<0)return
   // Preserve the slot: existing public project URLs and legacy links use the index.
   data.projects[index]={deleted:true}
-  discard(item.cover);discard(item.video);discard('preview-project-'+index)
+  discard(item.cover);discard(item.video);discard(item.poster);discard('preview-project-'+index)
   const key='project-'+index
   if(data.sharePreviews)data.sharePreviews=data.sharePreviews.filter(value=>value!==key)
   if(data.sharePages)data.sharePages=data.sharePages.filter(value=>value!==key)
