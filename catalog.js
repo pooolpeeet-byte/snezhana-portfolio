@@ -152,7 +152,7 @@ function validCatalog(data) {
   (data.projectOrder===undefined || (Array.isArray(data.projectOrder) &&
    data.projectOrder.every(id=>Number.isInteger(id) && id>=0 && id<data.projects.length) &&
    new Set(data.projectOrder).size===data.projectOrder.length)) &&
-  data.projects.every((p,id)=>p && !slugError(data.projects,id) && (p.deleted===true ? Object.keys(p).length===1 : text(p.title) && text(p.director) && file(p.video) && file(p.cover) &&
+  data.projects.every((p,id)=>p && !slugError(data.projects,id) && (p.deleted===true ? Object.keys(p).length===1 : text(p.title) && (p.titleRu===undefined || text(p.titleRu)) && text(p.director) && file(p.video) && file(p.cover) &&
    (p.hidden===undefined || typeof p.hidden==='boolean') &&
    Number.isInteger(p.genre) && p.genre>=0 && p.genre<defaultCategories.length+(data.customCategories?.length||0) && Number.isFinite(p.focus) && p.focus>=0 && p.focus<=100 &&
    ['playerTitle','playerTitleRu','description'].every(k=>p[k]===undefined || typeof p[k]==='string') &&

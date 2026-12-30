@@ -80,6 +80,7 @@ selectTab('works')
 const languageButtons=document.querySelectorAll('[data-language]')
 for(const button of languageButtons)button.onclick=()=>{
  document.body.dataset.editorLanguage=button.dataset.language
+ for(const box of $('#list').querySelectorAll('details'))box.dispatchEvent(new Event('languagechange'))
  for(const option of languageButtons)option.setAttribute('aria-pressed',String(option===button))
  for(const select of $('#list').querySelectorAll('.project-category'))refreshCategories(select)
 }
@@ -527,6 +528,11 @@ function editProjectAddress(box,item,index){
  input.onblur=()=>{input.value=item.slug||''}
 }
 function project(item){
+ if(item.titleRu===undefined){
+  item.titleRu=item.title
+  if(item.playerTitle && !item.playerTitleRu)item.playerTitleRu=item.playerTitle
+ }
+ const currentTitle=()=>document.body.dataset.editorLanguage==='ru'?item.titleRu:item.title
  const box=element('details'), summary=element('summary'), thumb=element('img'), title=element('span',item.title||'Новый проект')
  const handle=element('span','⠿')
  handle.className='drag-handle'
@@ -584,7 +590,7 @@ function project(item){
  visibility.type='button'
  const updateVisibility=()=>{
   visibility.textContent=item.hidden?'Показать на сайте':'Скрыть с сайта'
-  title.textContent=(item.title||'Новый проект')+(item.hidden?' · скрыт':'')
+  title.textContent=(currentTitle()||'Новый проект')+(item.hidden?' · скрыт':'')
  }
  visibility.onclick=()=>{
   item.hidden=!item.hidden
@@ -594,7 +600,10 @@ function project(item){
  updateVisibility()
  controls.append(visibility)
  box.append(controls)
- edit(box,item,'title','Название карточки').addEventListener('input',updateVisibility)
+ box.addEventListener('languagechange',updateVisibility)
+ for(const [language,key] of [['en','title'],['ru','titleRu']]){
+  edit(box,item,key,'Название карточки',false,language).addEventListener('input',updateVisibility)
+ }
  editProjectAddress(box,item,index)
  edit(box,item,'director','Режиссёр')
  const genre=field(box,'Категория',element('select'))
@@ -625,7 +634,7 @@ function project(item){
  }
  const playerSection=video(box,item)
  edit(playerSection,item,'playerTitle','Заголовок в плеере · по умолчанию название карточки',false,'en')
- edit(playerSection,item,'playerTitleRu','Заголовок в плеере · по умолчанию заголовок EN',false,'ru')
+ edit(playerSection,item,'playerTitleRu','Заголовок в плеере · по умолчанию название карточки',false,'ru')
  edit(playerSection,item,'description','Подпись под заголовком')
  editCredits(playerSection,item,'credits','en')
  editCredits(playerSection,item,'creditsRu','ru')
@@ -633,7 +642,7 @@ function project(item){
  remove.className='delete-project'
  remove.onclick=()=>{
   if(processing||busy)return status('Дождись завершения обработки файлов.')
-  if(!window.confirm('Удалить проект «'+(item.title||'Новый проект')+'» из портфолио? Это вступит в силу после публикации. Медиафайлы останутся в хранилище.'))return
+  if(!window.confirm('Удалить проект «'+(currentTitle()||'Новый проект')+'» из портфолио? Это вступит в силу после публикации. Медиафайлы останутся в хранилище.'))return
   const index=data.projects.indexOf(item)
   if(index<0)return
   // Preserve the slot: existing public project URLs and legacy links use the index.

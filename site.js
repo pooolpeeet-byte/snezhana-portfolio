@@ -59,7 +59,8 @@ function home(name){
 const director=i=>tr('dir: ','режиссёр: ')+escapeHTML(projects[i].director)
 function work(){
  return visibleProjectIds().map((i,index)=>{
-  const {title,cover,focus}=projects[i]
+  const {cover,focus}=projects[i]
+  const title=cardTitle(projects[i])
   return `<a class="poster" style="--focus:${Number(focus)}%" href="${projectLink(i)}" data-page="project/${i}">
    ${image(cover,'',index<3?'eager':'lazy')}
    <span class="credits">
@@ -68,7 +69,12 @@ function work(){
   </a>`
  }).join('')
 }
-const playerTitle=project=>(ru && project.playerTitleRu)||project.playerTitle||project.title
+const cardTitle=project=>(ru && project.titleRu)||project.title
+const playerTitle=project=>{
+ if(ru && project.playerTitleRu)return project.playerTitleRu
+ if(ru && project.titleRu)return cardTitle(project)
+ return project.playerTitle||project.title
+}
 function projectOverlay(project){
  const title=playerTitle(project)
  const russianCredits=ru?creditRows(project.creditsRu):[]
