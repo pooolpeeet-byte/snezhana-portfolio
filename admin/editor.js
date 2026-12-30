@@ -70,6 +70,34 @@ function changed(){
 window.onbeforeunload=event=>{
  if(dirty || busy){event.preventDefault();event.returnValue=true}
 }
+// Bump editor.js?v in both admin pages with each editor release.
+const editorVersion=new URL(import.meta.url).searchParams.get('v')
+let checking=false
+async function checkUpdates(){
+ if(checking || busy || processing || document.hidden)return
+ checking=true
+ try{
+  const url=new URL(location.href)
+  url.searchParams.set('check',Date.now())
+  const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(6000)})
+  if(!response.ok)return
+  const next=(await response.text()).match(/src="editor\.js\?v=([\d-]+)"/)?.[1]
+  const upgrade=next && next.localeCompare(editorVersion,'en',{numeric:true})>0
+  const previous=version
+  const updated=!upgrade && loaded && authenticated && (await current()).version!==previous
+  if(busy || processing || previous!==version || (!upgrade && !updated))return
+  if(dirty){
+   status('Есть обновление. Черновик оставлен в этой вкладке. Открой актуальную админку в новой вкладке для сверки.')
+   return
+  }
+  if(upgrade)location.replace(url)
+  else location.reload()
+ }catch{ /* Keep the open editor usable offline. */ }
+ finally{checking=false}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdates()})
+window.addEventListener('pageshow',event=>{if(event.persisted)checkUpdates()})
+checkUpdates()
 function selectTab(id){
  $('.editor-languages').hidden=id==='gallery'
  for(const section of document.querySelectorAll('main section'))section.hidden=section.id!==id
